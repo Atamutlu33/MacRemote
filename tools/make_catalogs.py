@@ -180,6 +180,7 @@ IOS = {
  "3 fingers · Mission Control": "3 parmak · Mission Control",
  "Delete": "Sil",
  "Trackpad settings": "Trackpad ayarları",
+ "Mac: %@": "Mac: %@",
 }
 
 MAC = {

@@ -671,6 +671,16 @@
         }
       }
     },
+    "Mac: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac: %@"
+          }
+        }
+      }
+    },
     "Macs": {
       "localizations": {
         "tr": {

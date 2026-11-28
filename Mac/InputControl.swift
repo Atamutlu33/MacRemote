@@ -4,7 +4,8 @@ import CoreGraphics
 /// Turns trackpad and keyboard commands from the iPhone into real mouse and key events.
 /// Needs the Accessibility permission.
 final class InputControl {
-    private let source = CGEventSource(stateID: .hidSystemState)
+    /// Private state: our events never pick up (or leave behind) modifier keys from other events.
+    private let source = CGEventSource(stateID: .privateState)
     private var leftDown = false
     private var rightDown = false
     private var scrollRemainder = CGPoint.zero
@@ -28,6 +29,7 @@ final class InputControl {
         guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: target, mouseButton: button) else { return }
         event.setIntegerValueField(.mouseEventDeltaX, value: Int64(dx.rounded()))
         event.setIntegerValueField(.mouseEventDeltaY, value: Int64(dy.rounded()))
+        event.flags = []
         event.post(tap: .cghidEventTap)
     }
 
@@ -56,6 +58,8 @@ final class InputControl {
         }
         guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: currentLocation, mouseButton: cgButton) else { return }
         event.setIntegerValueField(.mouseEventClickState, value: Int64(clickState))
+        // Explicitly no modifiers: a leftover Control would turn every click into a right click.
+        event.flags = []
         event.post(tap: .cghidEventTap)
     }
 
@@ -69,6 +73,7 @@ final class InputControl {
         scrollRemainder.x -= Double(wheelX)
         scrollRemainder.y -= Double(wheelY)
         let event = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2, wheel1: wheelY, wheel2: wheelX, wheel3: 0)
+        event?.flags = []
         event?.post(tap: .cghidEventTap)
     }
 
@@ -125,6 +130,7 @@ final class InputControl {
             units.withUnsafeBufferPointer { buffer in
                 event.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: buffer.baseAddress)
             }
+            event.flags = []
             event.post(tap: .cghidEventTap)
         }
     }
@@ -140,11 +146,48 @@ final class InputControl {
         }
     }
 
+    /// Presses a key like a real keyboard: modifier keys go down first and come back up after,
+    /// so the system never thinks a modifier is still held.
     func press(keyCode: CGKeyCode, flags: CGEventFlags) {
+        let modifiers = Self.modifierKeys.filter { flags.contains($0.flag) }
+        var held: CGEventFlags = []
+        for modifier in modifiers {
+            held.insert(modifier.flag)
+            postModifier(modifier.code, flags: held)
+        }
+        var keyFlags = held
+        if KeyCodes.isArrow(keyCode) {
+            keyFlags.formUnion([.maskSecondaryFn, .maskNumericPad])
+        }
         for isDown in [true, false] {
             guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: isDown) else { continue }
-            event.flags = flags
+            event.flags = keyFlags
             event.post(tap: .cghidEventTap)
+        }
+        for modifier in modifiers.reversed() {
+            held.remove(modifier.flag)
+            postModifier(modifier.code, flags: held)
+        }
+    }
+
+    private static let modifierKeys: [(flag: CGEventFlags, code: CGKeyCode)] = [
+        (.maskControl, 59),
+        (.maskAlternate, 58),
+        (.maskShift, 56),
+        (.maskCommand, 55),
+    ]
+
+    private func postModifier(_ code: CGKeyCode, flags: CGEventFlags) {
+        guard let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true) else { return }
+        event.type = .flagsChanged
+        event.flags = flags
+        event.post(tap: .cghidEventTap)
+    }
+
+    /// Releases every modifier, in case an earlier event left one "held" system-wide.
+    func releaseAllModifiers() {
+        for modifier in Self.modifierKeys {
+            postModifier(modifier.code, flags: [])
         }
     }
 
@@ -166,18 +209,22 @@ final class InputControl {
     func perform(_ gesture: TrackpadGesture) {
         switch gesture {
         case .missionControl:
-            // Same system shortcuts as the Spaces swipes (⌃↑ / ⌃↓), which are on by default.
-            press(keyCode: KeyCodes.up, flags: [.maskControl, .maskSecondaryFn])
+            // Exactly what the three-finger swipe up does on a real trackpad.
+            if !dockNotification("com.apple.expose.awake") {
+                press(keyCode: KeyCodes.up, flags: .maskControl)
+            }
         case .appExpose:
-            press(keyCode: KeyCodes.down, flags: [.maskControl, .maskSecondaryFn])
+            if !dockNotification("com.apple.expose.front.awake") {
+                press(keyCode: KeyCodes.down, flags: .maskControl)
+            }
         case .showDesktop:
             if !dockNotification("com.apple.showdesktop.awake") {
                 runMissionControl(argument: "1")
             }
         case .spaceLeft:
-            press(keyCode: KeyCodes.left, flags: [.maskControl, .maskSecondaryFn])
+            press(keyCode: KeyCodes.left, flags: .maskControl)
         case .spaceRight:
-            press(keyCode: KeyCodes.right, flags: [.maskControl, .maskSecondaryFn])
+            press(keyCode: KeyCodes.right, flags: .maskControl)
         case .launchpad:
             if !dockNotification("com.apple.launchpad.toggle") {
                 for path in ["/System/Applications/Launchpad.app", "/System/Applications/Apps.app"]
@@ -237,6 +284,10 @@ enum KeyCodes {
     static let rightBracket: CGKeyCode = 30
     static let equal: CGKeyCode = 24
     static let minus: CGKeyCode = 27
+
+    static func isArrow(_ code: CGKeyCode) -> Bool {
+        (123...126).contains(code)
+    }
 
     static func code(for key: SpecialKey) -> CGKeyCode {
         switch key {

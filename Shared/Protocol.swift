@@ -211,6 +211,8 @@ enum ServerMessage: Codable {
     case notice(Notice)
     case unlockChallenge(Data)
     case unlockResult(UnlockResult)
+    /// What the Mac saw during a failed unlock (shown on the iPhone).
+    case unlockReport(String)
 }
 
 enum UnlockMessage {

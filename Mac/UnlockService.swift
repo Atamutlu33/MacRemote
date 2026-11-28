@@ -161,6 +161,8 @@ final class UnlockService {
 
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.2) { [weak self] in
             // Clear anything already in the field, then type key by key.
+            input.releaseAllModifiers()
+            usleep(30_000)
             for _ in 0..<4 {
                 input.press(keyCode: KeyCodes.delete, flags: [])
                 usleep(15_000)

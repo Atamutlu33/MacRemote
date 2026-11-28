@@ -195,6 +195,9 @@ final class RemoteServer: ObservableObject {
             }
             unlocker.unlock(input: input) { [weak self, weak session] result in
                 session?.send(.unlockResult(result))
+                if result != .unlocked, let report = self?.unlocker.lastAttempt {
+                    session?.send(.unlockReport(report))
+                }
                 self?.broadcastState()
             }
 

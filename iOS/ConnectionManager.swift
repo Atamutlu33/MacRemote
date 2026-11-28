@@ -416,6 +416,8 @@ final class ConnectionManager: ObservableObject {
                 answerUnlockChallenge(nonce)
             case .unlockResult(let result):
                 show(result)
+            case .unlockReport(let report):
+                banner = Banner(text: String(localized: "Mac: \(report)"), isWarning: true)
             }
             return
         }

@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         server.start()
+        // Clear any modifier an older build may have left "held" (it turned clicks into right clicks).
+        server.input.releaseAllModifiers()
 
         // Show the window when started by the install script, on first run (nothing paired yet)
         // or when a permission is missing, so setup works even if the menu bar icon is hidden
