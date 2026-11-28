@@ -3,16 +3,43 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let server = RemoteServer()
+    private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         server.start()
+
+        // First run (nothing paired yet): show the window with the PIN right away,
+        // so setup works even if the menu bar icon is hidden behind the notch.
+        if server.devices.isEmpty {
+            showWindow()
+        }
+
         if !server.system.isAccessibilityGranted {
-            // Ask once on first launch; the menu keeps a button for later.
             let system = server.system
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 system.requestAccessibility()
             }
         }
+    }
+
+    /// Opening the app again (Spotlight, Launchpad, Finder) shows the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return true
+    }
+
+    func showWindow() {
+        if window == nil {
+            let hosting = NSHostingController(rootView: MenuView(server: server))
+            let window = NSWindow(contentViewController: hosting)
+            window.title = "MacRemote"
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            self.window = window
+        }
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
     }
 }
 

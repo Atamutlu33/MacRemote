@@ -4,6 +4,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+mkdir -p build
+# Keep a copy of everything this script prints in build/install.log.
+exec > >(tee build/install.log) 2>&1
+trap 'echo "✗ Failed at line $LINENO (exit $?). Log: build/install.log"' ERR
 APP_NAME="MacRemoteHelper"
 # Build outside the project: Desktop/Documents may be synced by iCloud, which adds
 # extended attributes that make codesign fail.
@@ -46,6 +50,15 @@ tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
 
 echo "→ Opening…"
 open "/Applications/$APP_NAME.app"
+sleep 2
 
-echo "✓ Done. Look for the MacRemote icon in the menu bar."
-echo "  If asked, allow MacRemoteHelper under System Settings → Privacy & Security → Accessibility."
+if pgrep -x "$APP_NAME" >/dev/null; then
+  echo "✓ Done. MacRemoteHelper is running."
+  echo "  A MacRemote window shows the pairing PIN. Later you can reach it from the menu bar icon"
+  echo "  (it can hide behind the notch if the menu bar is full) or by opening MacRemoteHelper again."
+  echo "  If asked, allow MacRemoteHelper under System Settings → Privacy & Security → Accessibility."
+else
+  echo "✗ MacRemoteHelper did not stay open. Log: build/install.log"
+  log show --last 1m --predicate 'process == "MacRemoteHelper"' --style compact 2>/dev/null | tail -20 || true
+  exit 1
+fi
