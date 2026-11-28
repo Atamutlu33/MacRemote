@@ -181,6 +181,9 @@ IOS = {
  "Delete": "Sil",
  "Trackpad settings": "Trackpad ayarları",
  "Mac: %@": "Mac: %@",
+ "The Mac didn't answer the unlock request.": "Mac kilit açma isteğine yanıt vermedi.",
+ "Face ID signing failed: %@": "Face ID imzası başarısız: %@",
+ "Lost the connection to the Mac. Try again.": "Mac ile bağlantı koptu. Tekrar dene.",
 }
 
 MAC = {

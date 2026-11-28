@@ -401,6 +401,16 @@
         }
       }
     },
+    "Face ID signing failed: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID imzası başarısız: %@"
+          }
+        }
+      }
+    },
     "Face ID unlock is ready": {
       "localizations": {
         "tr": {
@@ -587,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu Wi-Fi'de Mac aranıyor…"
+          }
+        }
+      }
+    },
+    "Lost the connection to the Mac. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ile bağlantı koptu. Tekrar dene."
           }
         }
       }
@@ -1447,6 +1467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac bunu yapamadı. Mac'teki izin penceresini kontrol et."
+          }
+        }
+      }
+    },
+    "The Mac didn't answer the unlock request.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kilit açma isteğine yanıt vermedi."
           }
         }
       }

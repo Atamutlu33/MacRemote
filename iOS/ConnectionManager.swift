@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Combine
 import CryptoKit
+import LocalAuthentication
 
 /// Finds, pairs with and talks to the Mac. All work happens on the main queue.
 final class ConnectionManager: ObservableObject {
@@ -37,6 +38,7 @@ final class ConnectionManager: ObservableObject {
     @Published private(set) var isPairingFlow = false
     @Published var banner: Banner?
     @Published private(set) var isUnlocking = false
+    private var unlockAttempt = 0
     /// Bumped when this iPhone's Face ID key changes, so views refresh.
     @Published private(set) var faceKeyVersion = 0
 
@@ -101,10 +103,14 @@ final class ConnectionManager: ObservableObject {
             return
         }
         isUnlocking = true
+        unlockAttempt += 1
+        let attempt = unlockAttempt
         send(.requestUnlockChallenge)
         // Safety net in case the Mac never answers.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
-            self?.isUnlocking = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
+            guard let self, self.isUnlocking, self.unlockAttempt == attempt else { return }
+            self.isUnlocking = false
+            self.banner = Banner(text: String(localized: "The Mac didn't answer the unlock request."), isWarning: true)
         }
     }
 
@@ -115,9 +121,18 @@ final class ConnectionManager: ObservableObject {
             guard let self else { return }
             switch result {
             case .success(let signature):
+                guard self.phase == .connected else {
+                    self.isUnlocking = false
+                    self.banner = Banner(text: String(localized: "Lost the connection to the Mac. Try again."), isWarning: true)
+                    return
+                }
                 self.send(.unlock(signature: signature))
-            case .failure:
+            case .failure(let error):
                 self.isUnlocking = false
+                if let laError = error as? LAError, laError.code == .userCancel || laError.code == .appCancel {
+                    return
+                }
+                self.banner = Banner(text: String(localized: "Face ID signing failed: \(error.localizedDescription)"), isWarning: true)
             }
         }
     }

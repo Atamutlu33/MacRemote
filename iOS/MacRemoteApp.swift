@@ -58,7 +58,9 @@ struct RootView: View {
                 .interactiveDismissDisabled(connection.phase == .pairing)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            connection.setActive(phase == .active)
+            // Only a real trip to the background closes the connection. The Face ID prompt makes the
+            // app briefly "inactive"; dropping the link then lost the signed unlock request.
+            connection.setActive(phase != .background)
         }
     }
 
