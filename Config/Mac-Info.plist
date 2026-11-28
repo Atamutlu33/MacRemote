@@ -5,7 +5,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>MacRemote needs this to restart or shut down your Mac when you ask from your iPhone.</string>
+	<string>MacRemote needs this to restart or shut down your Mac and to show what's playing in Spotify or your browser on your iPhone.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>MacRemote lets your iPhone find this Mac on the local network.</string>
 	<key>NSBonjourServices</key>

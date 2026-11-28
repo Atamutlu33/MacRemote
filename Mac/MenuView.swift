@@ -6,6 +6,7 @@ import ServiceManagement
 struct MenuView: View {
     @ObservedObject var server: RemoteServer
     @State private var accessibilityGranted = AXIsProcessTrusted()
+    @State private var screenGranted = CGPreflightScreenCaptureAccess()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var unlockPassword = ""
@@ -19,6 +20,9 @@ struct MenuView: View {
             if !accessibilityGranted {
                 accessibilityBox
             }
+            if !screenGranted {
+                screenBox
+            }
             unlockSection
             addressesSection
             devicesSection
@@ -29,9 +33,11 @@ struct MenuView: View {
         .frame(width: 320)
         .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
             accessibilityGranted = AXIsProcessTrusted()
+            screenGranted = CGPreflightScreenCaptureAccess()
         }
         .onAppear {
             accessibilityGranted = AXIsProcessTrusted()
+            screenGranted = CGPreflightScreenCaptureAccess()
             launchAtLogin = SMAppService.mainApp.status == .enabled
             server.refreshAddresses()
         }
@@ -96,6 +102,37 @@ struct MenuView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var screenBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Screen Recording for the Screen tab", systemImage: "rectangle.on.rectangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text("To see your Mac's screen on the iPhone, turn on MacRemoteHelper in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen MacRemoteHelper.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Open Settings") {
+                    server.screen.requestPermission()
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                Button("Quit & Reopen") { Self.relaunch() }
+            }
+            .controlSize(.small)
+        }
+    }
+
+    private static func relaunch() {
+        let path = Bundle.main.bundlePath
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
+        try? process.run()
+        NSApp.terminate(nil)
     }
 
     private var unlockSection: some View {

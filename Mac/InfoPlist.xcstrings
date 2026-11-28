@@ -8,13 +8,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacRemote needs this to restart or shut down your Mac when you ask from your iPhone."
+            "value": "MacRemote needs this to restart or shut down your Mac and to show what's playing in Spotify or your browser on your iPhone."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacRemote, iPhone'dan istediğinde Mac'ini yeniden başlatmak veya kapatmak için buna ihtiyaç duyar."
+            "value": "MacRemote, Mac'ini yeniden başlatmak veya kapatmak ve Spotify'da ya da tarayıcında çalanı iPhone'unda göstermek için buna ihtiyaç duyar."
           }
         }
       }

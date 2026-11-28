@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "**Hold** to right-click · **drag** to move the pointer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Basılı tut**: sağ tık · **sürükle**: imleci gezdir"
+          }
+        }
+      }
+    },
+    "**Tap** to click there · **twice** to double-click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**Dokun**: orada tıkla · **iki kez**: çift tık"
+          }
+        }
+      }
+    },
+    "**Two fingers** to zoom and move around": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**İki parmak**: yakınlaştır ve kaydır"
+          }
+        }
+      }
+    },
     "1 finger · pointer": {
       "localizations": {
         "tr": {
@@ -291,6 +321,16 @@
         }
       }
     },
+    "Connecting to the screen…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekrana bağlanılıyor…"
+          }
+        }
+      }
+    },
     "Connecting…": {
       "localizations": {
         "tr": {
@@ -451,6 +491,16 @@
         }
       }
     },
+    "Fit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sığdır"
+          }
+        }
+      }
+    },
     "Forget": {
       "localizations": {
         "tr": {
@@ -487,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "İleri"
+          }
+        }
+      }
+    },
+    "Full screen": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam ekran"
           }
         }
       }
@@ -541,12 +601,32 @@
         }
       }
     },
+    "Left": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sol"
+          }
+        }
+      }
+    },
     "Left Click": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Sol Tık"
+          }
+        }
+      }
+    },
+    "Left click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sol tık"
           }
         }
       }
@@ -571,6 +651,16 @@
         }
       }
     },
+    "Live · %lld fps": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı · %lld fps"
+          }
+        }
+      }
+    },
     "Lock": {
       "localizations": {
         "tr": {
@@ -581,12 +671,32 @@
         }
       }
     },
+    "Lock Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i Kilitle"
+          }
+        }
+      }
+    },
     "Lock your Mac, then tap Unlock on the Remote tab. Face ID confirms it's you before the Mac types your password.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac'ini kilitle, sonra Kumanda sekmesinde Kilidi Aç'a dokun. Mac parolanı yazmadan önce Face ID senin olduğunu doğrular."
+          }
+        }
+      }
+    },
+    "Locks your Mac's screen.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin ekranını kilitler."
           }
         }
       }
@@ -637,6 +747,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac Durumu"
+          }
+        }
+      }
+    },
+    "Mac Volume Down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Ses −"
+          }
+        }
+      }
+    },
+    "Mac Volume Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Ses +"
           }
         }
       }
@@ -871,6 +1001,16 @@
         }
       }
     },
+    "Next Track on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Sonraki Parça"
+          }
+        }
+      }
+    },
     "No volume control": {
       "localizations": {
         "tr": {
@@ -1031,12 +1171,32 @@
         }
       }
     },
+    "Play/Pause on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Oynat/Durdur"
+          }
+        }
+      }
+    },
     "Play/pause needs the Accessibility permission on your Mac. Click the MacRemote icon in the menu bar and choose Open Settings.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Oynat/duraklat için Mac'te Erişilebilirlik izni gerekiyor. Menü çubuğundaki MacRemote simgesine tıkla ve Ayarları Aç'ı seç."
+          }
+        }
+      }
+    },
+    "Plays or pauses music and video on your Mac.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki müziği ve videoyu oynatır ya da durdurur."
           }
         }
       }
@@ -1117,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önceki Masaüstü"
+          }
+        }
+      }
+    },
+    "Previous Track on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Önceki Parça"
           }
         }
       }
@@ -1241,12 +1411,32 @@
         }
       }
     },
+    "Right": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağ"
+          }
+        }
+      }
+    },
     "Right Click": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Sağ Tık"
+          }
+        }
+      }
+    },
+    "Right click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağ tık"
           }
         }
       }
@@ -1267,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önce Mac'teki MacRemoteHelper'a parolanı kaydet."
+          }
+        }
+      }
+    },
+    "Screen": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran"
           }
         }
       }
@@ -1481,6 +1681,16 @@
         }
       }
     },
+    "The Mac couldn't share its screen.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ekranını paylaşamadı."
+          }
+        }
+      }
+    },
     "The Mac didn't answer the unlock request.": {
       "localizations": {
         "tr": {
@@ -1571,6 +1781,16 @@
         }
       }
     },
+    "Try Again": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar Dene"
+          }
+        }
+      }
+    },
     "Turn On Face ID Unlock": {
       "localizations": {
         "tr": {
@@ -1607,6 +1827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önce Mac sekmesinden Face ID ile kilit açmayı aç."
+          }
+        }
+      }
+    },
+    "Turn on Screen Recording for MacRemoteHelper on your Mac. Its menu bar window shows how.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde MacRemoteHelper için Ekran Kaydı'nı aç. Menü çubuğundaki penceresi nasıl yapılacağını gösteriyor."
           }
         }
       }
@@ -1791,6 +2021,16 @@
         }
       }
     },
+    "When you tap": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokununca"
+          }
+        }
+      }
+    },
     "Wi-Fi": {
       "localizations": {
         "tr": {
@@ -1827,6 +2067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tekrar eşleştirmek için PIN gerekecek."
+          }
+        }
+      }
+    },
+    "Zoom %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştırma %@"
           }
         }
       }

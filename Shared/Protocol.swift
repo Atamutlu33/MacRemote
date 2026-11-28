@@ -2,10 +2,10 @@ import Foundation
 
 /// Constants shared by the iPhone app and the Mac helper.
 enum RemoteProtocol {
-    static let version = 2
+    static let version = 3
     static let serviceType = "_macremote._tcp"
     static let defaultPort: UInt16 = 52525
-    static let maxFrameSize = 1_048_576
+    static let maxFrameSize = 4_194_304
 }
 
 // MARK: - Handshake (sent unencrypted, authenticated with HMAC)
@@ -74,6 +74,12 @@ enum Command: Codable, Equatable {
     case scroll(dx: Double, dy: Double)
     case gesture(TrackpadGesture)
 
+    // Screen view: x and y are 0...1 across the streamed display.
+    case moveTo(x: Double, y: Double)
+    case clickAt(x: Double, y: Double, button: MouseButton, count: Int)
+    case startScreen
+    case stopScreen
+
     // Keyboard
     case typeText(String)
     case keyStroke(KeyStroke)
@@ -87,7 +93,8 @@ enum Command: Codable, Equatable {
     var changesState: Bool {
         switch self {
         case .mouseMove, .mouseButton, .click, .scroll, .gesture, .typeText, .keyStroke,
-             .requestUnlockChallenge, .unlock, .playPause, .nextTrack, .previousTrack:
+             .requestUnlockChallenge, .unlock, .playPause, .nextTrack, .previousTrack,
+             .moveTo, .clickAt, .startScreen, .stopScreen:
             return false
         default:
             return true
@@ -188,6 +195,40 @@ struct MacState: Codable, Equatable {
     var unlockPasswordSaved: Bool
     /// This iPhone's Face ID key is registered on the Mac.
     var unlockKeyRegistered: Bool
+    /// What's playing in Spotify or a browser tab (YouTube, Netflix, …).
+    var nowPlaying: NowPlaying?
+}
+
+enum MediaKind: String, Codable {
+    case spotify
+    case youtube
+    case netflix
+    case video
+    case music
+}
+
+struct NowPlaying: Codable, Equatable {
+    var title: String
+    var artist: String?
+    /// The app it plays in, e.g. "Spotify" or "Chrome".
+    var source: String
+    var kind: MediaKind
+    /// nil when the Mac can't tell (browser tabs).
+    var isPlaying: Bool?
+    /// Small JPEG cover (about 56×56, under 2 KB) so it fits in a Live Activity.
+    var artwork: Data?
+}
+
+struct ScreenFrame: Codable {
+    var jpeg: Data
+    var width: Int
+    var height: Int
+}
+
+enum ScreenStatus: String, Codable {
+    case permissionNeeded
+    case failed
+    case stopped
 }
 
 enum Notice: String, Codable {
@@ -213,6 +254,8 @@ enum ServerMessage: Codable {
     case unlockResult(UnlockResult)
     /// What the Mac saw during a failed unlock (shown on the iPhone).
     case unlockReport(String)
+    case screenFrame(ScreenFrame)
+    case screenStatus(ScreenStatus)
 }
 
 enum UnlockMessage {

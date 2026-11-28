@@ -2,6 +2,31 @@ import json, re, glob, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IOS = {
+ "Screen": "Ekran",
+ "Live · %lld fps": "Canlı · %lld fps",
+ "Zoom %@": "Yakınlaştırma %@",
+ "When you tap": "Dokununca",
+ "Left click": "Sol tık",
+ "Right click": "Sağ tık",
+ "**Tap** to click there · **twice** to double-click": "**Dokun**: orada tıkla · **iki kez**: çift tık",
+ "**Hold** to right-click · **drag** to move the pointer": "**Basılı tut**: sağ tık · **sürükle**: imleci gezdir",
+ "**Two fingers** to zoom and move around": "**İki parmak**: yakınlaştır ve kaydır",
+ "Fit": "Sığdır",
+ "Full screen": "Tam ekran",
+ "Left": "Sol",
+ "Right": "Sağ",
+ "Turn on Screen Recording for MacRemoteHelper on your Mac. Its menu bar window shows how.": "Mac'inde MacRemoteHelper için Ekran Kaydı'nı aç. Menü çubuğundaki penceresi nasıl yapılacağını gösteriyor.",
+ "The Mac couldn't share its screen.": "Mac ekranını paylaşamadı.",
+ "Connecting to the screen…": "Ekrana bağlanılıyor…",
+ "Try Again": "Tekrar Dene",
+ "Play/Pause on Mac": "Mac'te Oynat/Durdur",
+ "Next Track on Mac": "Mac'te Sonraki Parça",
+ "Previous Track on Mac": "Mac'te Önceki Parça",
+ "Lock Mac": "Mac'i Kilitle",
+ "Mac Volume Up": "Mac Ses +",
+ "Mac Volume Down": "Mac Ses −",
+ "Plays or pauses music and video on your Mac.": "Mac'indeki müziği ve videoyu oynatır ya da durdurur.",
+ "Locks your Mac's screen.": "Mac'inin ekranını kilitler.",
  "Type": "Yaz",
  "Editing": "Düzenleme",
  "Window & app": "Pencere ve uygulama",
@@ -190,6 +215,9 @@ IOS = {
 }
 
 MAC = {
+ "Screen Recording for the Screen tab": "Ekran sekmesi için Ekran Kaydı",
+ "To see your Mac's screen on the iPhone, turn on MacRemoteHelper in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen MacRemoteHelper.": "Mac ekranını iPhone'da görmek için Sistem Ayarları → Gizlilik ve Güvenlik → Ekran ve Sistem Sesi Kaydı'nda MacRemoteHelper'ı aç, sonra MacRemoteHelper'ı kapatıp yeniden aç.",
+ "Quit & Reopen": "Kapat ve Yeniden Aç",
  "Accessibility permission needed": "Erişilebilirlik izni gerekli",
  "Addresses": "Adresler",
  "Check Again": "Tekrar Kontrol Et",
@@ -227,12 +255,26 @@ MAC = {
  "Waking the display…": "Ekran uyandırılıyor…",
 }
 
+WIDGETS = {
+ "Play/Pause on Mac": "Mac'te Oynat/Durdur",
+ "Next Track on Mac": "Mac'te Sonraki Parça",
+ "Previous Track on Mac": "Mac'te Önceki Parça",
+ "Lock Mac": "Mac'i Kilitle",
+ "Mac Volume Up": "Mac Ses +",
+ "Mac Volume Down": "Mac Ses −",
+ "Plays or pauses music and video on your Mac.": "Mac'indeki müziği ve videoyu oynatır ya da durdurur.",
+ "Locks your Mac's screen.": "Mac'inin ekranını kilitler.",
+ "Play/Pause": "Oynat/Durdur",
+ "Turns your Mac's volume up.": "Mac'inin sesini açar.",
+ "Turns your Mac's volume down.": "Mac'inin sesini kısar.",
+}
+
 INFOPLIST_IOS = {
  "NSLocalNetworkUsageDescription": ("MacRemote finds and controls your Mac on the local network.", "MacRemote, yerel ağdaki Mac'ini bulup kontrol etmek için bunu kullanır."),
  "NSFaceIDUsageDescription": ("MacRemote uses Face ID to confirm it's you before unlocking your Mac.", "MacRemote, Mac'inin kilidini açmadan önce senin olduğunu doğrulamak için Face ID kullanır."),
 }
 INFOPLIST_MAC = {
- "NSAppleEventsUsageDescription": ("MacRemote needs this to restart or shut down your Mac when you ask from your iPhone.", "MacRemote, iPhone'dan istediğinde Mac'ini yeniden başlatmak veya kapatmak için buna ihtiyaç duyar."),
+ "NSAppleEventsUsageDescription": ("MacRemote needs this to restart or shut down your Mac and to show what's playing in Spotify or your browser on your iPhone.", "MacRemote, Mac'ini yeniden başlatmak veya kapatmak ve Spotify'da ya da tarayıcında çalanı iPhone'unda göstermek için buna ihtiyaç duyar."),
  "NSLocalNetworkUsageDescription": ("MacRemote lets your iPhone find this Mac on the local network.", "MacRemote, iPhone'unun bu Mac'i yerel ağda bulmasını sağlar."),
 }
 
@@ -258,6 +300,7 @@ def write(path, obj):
 
 write("iOS/Localizable.xcstrings", catalog(IOS))
 write("Mac/Localizable.xcstrings", catalog(MAC))
+write("Widgets/Localizable.xcstrings", catalog(WIDGETS))
 write("iOS/InfoPlist.xcstrings", plist_catalog(INFOPLIST_IOS))
 write("Mac/InfoPlist.xcstrings", plist_catalog(INFOPLIST_MAC))
 
@@ -265,7 +308,7 @@ write("Mac/InfoPlist.xcstrings", plist_catalog(INFOPLIST_MAC))
 pat = re.compile(r'(?:Text|Label|Button|Toggle|Section|TextField|navigationTitle|Card|alert|accessibilityLabel\(Text|help\(Text|LocalizedStringKey|String\(localized:|title:|label:)\s*\(?\s*"((?:[^"\\]|\\.)*)"')
 skip = {"CPU", "Port"}
 missing = []
-for folder, table in (("iOS", IOS), ("Mac", MAC)):
+for folder, table in (("iOS", IOS), ("Mac", MAC), ("Widgets", WIDGETS), ("LiveShared", IOS), ("LiveShared", WIDGETS)):
     for f in glob.glob(os.path.join(ROOT, folder, "**/*.swift"), recursive=True):
         for m in pat.finditer(open(f, encoding="utf-8").read()):
             key = re.sub(r'\\\((?:[^()]|\([^()]*\))*\)', '%@', m.group(1)).replace('\\"', '"')

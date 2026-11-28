@@ -33,6 +33,24 @@ final class InputControl {
         event.post(tap: .cghidEventTap)
     }
 
+    /// Puts the pointer at an absolute screen point (from the Screen tab).
+    func moveTo(_ point: CGPoint) {
+        let target = clampToDisplays(point)
+        let type: CGEventType = leftDown ? .leftMouseDragged : .mouseMoved
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: target, mouseButton: .left) else { return }
+        event.flags = []
+        event.post(tap: .cghidEventTap)
+    }
+
+    /// Moves to the point and clicks there.
+    func click(_ button: MouseButton, count: Int, at point: CGPoint) {
+        let target = clampToDisplays(point)
+        moveTo(target)
+        let clicks = min(max(count, 1), 3)
+        postButton(button, isDown: true, clickState: clicks, at: target)
+        postButton(button, isDown: false, clickState: clicks, at: target)
+    }
+
     func button(_ button: MouseButton, isDown: Bool) {
         switch button {
         case .left: leftDown = isDown
@@ -47,7 +65,7 @@ final class InputControl {
         postButton(button, isDown: false, clickState: clicks)
     }
 
-    private func postButton(_ button: MouseButton, isDown: Bool, clickState: Int) {
+    private func postButton(_ button: MouseButton, isDown: Bool, clickState: Int, at point: CGPoint? = nil) {
         let type: CGEventType
         let cgButton: CGMouseButton
         switch (button, isDown) {
@@ -56,7 +74,7 @@ final class InputControl {
         case (.right, true): type = .rightMouseDown; cgButton = .right
         case (.right, false): type = .rightMouseUp; cgButton = .right
         }
-        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: currentLocation, mouseButton: cgButton) else { return }
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point ?? currentLocation, mouseButton: cgButton) else { return }
         event.setIntegerValueField(.mouseEventClickState, value: Int64(clickState))
         // Explicitly no modifiers: a leftover Control would turn every click into a right click.
         event.flags = []

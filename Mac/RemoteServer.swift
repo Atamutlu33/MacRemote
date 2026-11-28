@@ -20,6 +20,8 @@ final class RemoteServer: ObservableObject {
     let system = SystemControl()
     let input = InputControl()
     let unlocker = UnlockService()
+    let nowPlaying = NowPlayingService()
+    let screen = ScreenStreamer()
     let macName: String
 
     private let sampler = StatusSampler()
@@ -50,6 +52,19 @@ final class RemoteServer: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.broadcastState() }
         }
         unlocker.startObservingLock()
+
+        screen.onFrame = { [weak self] frame in
+            guard let self else { return }
+            for session in self.sessions where session.wantsScreen {
+                session.sendFrame(frame)
+            }
+        }
+        screen.onStatus = { [weak self] status in
+            guard let self else { return }
+            for session in self.sessions where session.wantsScreen {
+                session.send(.screenStatus(status))
+            }
+        }
     }
 
     static func makePIN() -> String {
@@ -98,7 +113,9 @@ final class RemoteServer: ObservableObject {
 
         if stateTimer == nil {
             stateTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-                self?.broadcastState()
+                guard let self else { return }
+                self.broadcastState()
+                self.refreshNowPlaying()
             }
         }
     }
@@ -123,12 +140,14 @@ final class RemoteServer: ObservableObject {
     func sessionClosed(_ session: ClientSession) {
         sessions.removeAll { $0 === session }
         updateConnected()
+        updateScreenStream()
     }
 
     func sessionAuthenticated(_ session: ClientSession) {
         devices = store.devices
         updateConnected()
         session.send(.state(state(for: session, base: currentState())))
+        refreshNowPlaying()
     }
 
     func verifyPairing(proof: Data, serverNonce: Data, clientNonce: Data) -> PairingCheck {
@@ -171,6 +190,19 @@ final class RemoteServer: ObservableObject {
             guard requireAccessibility(session) else { return }
             input.keyStroke(stroke)
 
+        case .moveTo(let x, let y):
+            guard requireAccessibility(session) else { return }
+            input.moveTo(screenPoint(x: x, y: y))
+        case .clickAt(let x, let y, let button, let count):
+            guard requireAccessibility(session) else { return }
+            input.click(button, count: count, at: screenPoint(x: x, y: y))
+        case .startScreen:
+            session.wantsScreen = true
+            updateScreenStream()
+        case .stopScreen:
+            session.wantsScreen = false
+            updateScreenStream()
+
         case .registerUnlockKey(let key):
             guard let clientID = session.clientID,
                   (try? P256.Signing.PublicKey(x963Representation: key)) != nil else { return }
@@ -201,6 +233,15 @@ final class RemoteServer: ObservableObject {
                 self?.broadcastState()
             }
 
+        case .playPause, .nextTrack, .previousTrack:
+            if let notice = system.perform(command) {
+                session.send(.notice(notice))
+            }
+            // Show the new song / state quickly (Live Activity buttons wait for this).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.refreshNowPlaying()
+            }
+
         default:
             if let notice = system.perform(command) {
                 session.send(.notice(notice))
@@ -222,6 +263,29 @@ final class RemoteServer: ObservableObject {
             session.send(.notice(.accessibilityNeeded))
         }
         return false
+    }
+
+    // MARK: - Screen & now playing
+
+    private func screenPoint(x: Double, y: Double) -> CGPoint {
+        let bounds = screen.displayBounds
+        return CGPoint(x: bounds.minX + min(max(x, 0), 1) * bounds.width,
+                       y: bounds.minY + min(max(y, 0), 1) * bounds.height)
+    }
+
+    private func updateScreenStream() {
+        if sessions.contains(where: { $0.isAuthenticated && $0.wantsScreen }) {
+            screen.start()
+        } else {
+            screen.stop()
+        }
+    }
+
+    private func refreshNowPlaying() {
+        guard sessions.contains(where: \.isAuthenticated) else { return }
+        nowPlaying.refresh { [weak self] changed in
+            if changed { self?.broadcastState() }
+        }
     }
 
     // MARK: - Face ID unlock settings
@@ -288,7 +352,8 @@ final class RemoteServer: ObservableObject {
             accessibilityGranted: system.isAccessibilityGranted,
             isLocked: unlocker.isScreenLocked,
             unlockPasswordSaved: unlocker.isPasswordSaved,
-            unlockKeyRegistered: false
+            unlockKeyRegistered: false,
+            nowPlaying: nowPlaying.current
         )
     }
 

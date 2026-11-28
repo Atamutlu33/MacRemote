@@ -6,6 +6,9 @@ import LocalAuthentication
 
 /// Finds, pairs with and talks to the Mac. All work happens on the main queue.
 final class ConnectionManager: ObservableObject {
+    /// One connection for the whole app, also used by Live Activity and Control Center buttons.
+    static let shared = ConnectionManager()
+
     enum Phase: Equatable {
         case idle
         case connecting
@@ -43,6 +46,8 @@ final class ConnectionManager: ObservableObject {
     @Published private(set) var faceKeyVersion = 0
 
     let browser = MacBrowser()
+    /// Frames for the Screen tab (kept apart so 15 frames a second don't redraw every view).
+    let screenFeed = ScreenFeed()
 
     private static let deviceName = "iPhone"
 
@@ -55,6 +60,9 @@ final class ConnectionManager: ObservableObject {
     private var reconnectWork: DispatchWorkItem?
     private var retryCount = 0
     private var isActive = false
+    /// Background work (Live Activity / Control Center buttons) that needs the link while the app is closed.
+    private var backgroundHolds = 0
+    private var canConnect: Bool { isActive || backgroundHolds > 0 }
     private var lastThrottledSend = Date.distantPast
     private var throttledWork: DispatchWorkItem?
     private var cancellables: Set<AnyCancellable> = []
@@ -153,6 +161,57 @@ final class ConnectionManager: ObservableObject {
         }
     }
 
+    // MARK: - Background (Live Activity & Control Center)
+
+    /// Sends a command even when the app is closed: connects if needed, waits for the Mac's answer
+    /// (so the Live Activity shows the new song), then lets the link go again.
+    func runInBackground(_ command: Command) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                self.performWhenConnected(command) { continuation.resume() }
+            }
+        }
+    }
+
+    private func performWhenConnected(_ command: Command, done: @escaping () -> Void) {
+        guard target != nil else {
+            done()
+            return
+        }
+        backgroundHolds += 1
+        if link == nil {
+            browser.start()
+            retryCount = 0
+            connectTarget(waitForBonjour: true)
+        }
+        waitForConnection(deadline: Date().addingTimeInterval(10)) { [weak self] connected in
+            guard let self else { return done() }
+            if connected { self.send(command) }
+            // Give the Mac a moment to report the new state, then release the link.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (connected ? 1.5 : 0)) {
+                self.releaseBackgroundHold()
+                done()
+            }
+        }
+    }
+
+    private func waitForConnection(deadline: Date, completion: @escaping (Bool) -> Void) {
+        if phase == .connected { return completion(true) }
+        if Date() > deadline || phase == .needsPIN { return completion(false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.waitForConnection(deadline: deadline, completion: completion) ?? completion(false)
+        }
+    }
+
+    private func releaseBackgroundHold() {
+        backgroundHolds = max(0, backgroundHolds - 1)
+        guard backgroundHolds == 0, !isActive else { return }
+        reconnectWork?.cancel()
+        closeLink()
+        browser.stop()
+        if target != nil { phase = .unreachable }
+    }
+
     // MARK: - Lifecycle
 
     func setActive(_ active: Bool) {
@@ -165,6 +224,7 @@ final class ConnectionManager: ObservableObject {
                 connectTarget(waitForBonjour: true)
             }
         } else {
+            guard backgroundHolds == 0 else { return }
             reconnectWork?.cancel()
             closeLink()
             browser.stop()
@@ -222,6 +282,7 @@ final class ConnectionManager: ObservableObject {
         isPairingFlow = false
         macName = nil
         MacStore.lastMacID = nil
+        LiveActivityController.shared.end()
     }
 
     func cancelPairing() {
@@ -310,7 +371,7 @@ final class ConnectionManager: ObservableObject {
     // MARK: - Connecting
 
     private func connectTarget(waitForBonjour: Bool) {
-        guard isActive, let target else { return }
+        guard canConnect, let target else { return }
         reconnectWork?.cancel()
         connectingManualHost = nil
 
@@ -393,7 +454,7 @@ final class ConnectionManager: ObservableObject {
     }
 
     private func scheduleReconnect() {
-        guard isActive, target != nil else { return }
+        guard canConnect, target != nil else { return }
         let delay = min(pow(2.0, Double(retryCount)), 8)
         retryCount += 1
         schedule(after: delay) { [weak self] in self?.connectTarget(waitForBonjour: false) }
@@ -425,6 +486,11 @@ final class ConnectionManager: ObservableObject {
             case .state(let newState):
                 state = newState
                 macName = newState.name
+                LiveActivityController.shared.sync(newState.nowPlaying, macName: newState.name)
+            case .screenFrame(let frame):
+                screenFeed.receive(frame)
+            case .screenStatus(let status):
+                screenFeed.status = status
             case .notice(let notice):
                 show(notice)
             case .unlockChallenge(let nonce):
@@ -530,6 +596,9 @@ final class ConnectionManager: ObservableObject {
         MacStore.lastMacID = hello.serverID
         retryCount = 0
         phase = .connected
+        if screenFeed.isWatching {
+            send(.startScreen)
+        }
     }
 
     private func remember(_ hello: Hello) {

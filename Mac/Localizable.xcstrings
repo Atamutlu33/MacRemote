@@ -211,6 +211,16 @@
         }
       }
     },
+    "Quit & Reopen": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat ve Yeniden Aç"
+          }
+        }
+      }
+    },
     "Quit MacRemote": {
       "localizations": {
         "tr": {
@@ -261,6 +271,16 @@
         }
       }
     },
+    "Screen Recording for the Screen tab": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran sekmesi için Ekran Kaydı"
+          }
+        }
+      }
+    },
     "Starting…": {
       "localizations": {
         "tr": {
@@ -297,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trackpad, klavye ve oynat/duraklat için gerekli. Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te MacRemoteHelper'ı aç."
+          }
+        }
+      }
+    },
+    "To see your Mac's screen on the iPhone, turn on MacRemoteHelper in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen MacRemoteHelper.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ekranını iPhone'da görmek için Sistem Ayarları → Gizlilik ve Güvenlik → Ekran ve Sistem Sesi Kaydı'nda MacRemoteHelper'ı aç, sonra MacRemoteHelper'ı kapatıp yeniden aç."
           }
         }
       }

@@ -68,7 +68,7 @@ final class FramedConnection {
         connection.start(queue: .main)
     }
 
-    func send<T: Encodable>(_ value: T, encrypted: Bool = true) {
+    func send<T: Encodable>(_ value: T, encrypted: Bool = true, completion: (() -> Void)? = nil) {
         guard !isClosed else { return }
         do {
             var payload = try Wire.encode(value)
@@ -77,6 +77,7 @@ final class FramedConnection {
             }
             connection.send(content: Frame.encode(payload), completion: .contentProcessed { [weak self] error in
                 if let error { self?.close(error) }
+                completion?()
             })
         } catch {
             close(error)

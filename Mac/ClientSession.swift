@@ -12,6 +12,9 @@ final class ClientSession {
     private(set) var clientID: String?
     private(set) var clientName: String?
     private var unlockNonce: (value: Data, created: Date)?
+    /// The iPhone has the Screen tab open.
+    var wantsScreen = false
+    private var frameInFlight = false
 
     init(link: FramedConnection, server: RemoteServer) {
         self.link = link
@@ -45,6 +48,15 @@ final class ClientSession {
 
     func close() {
         link.close()
+    }
+
+    /// Sends a screen frame unless the previous one is still on its way (slow networks just get fewer frames).
+    func sendFrame(_ frame: ScreenFrame) {
+        guard isAuthenticated, wantsScreen, !frameInFlight else { return }
+        frameInFlight = true
+        link.send(ServerMessage.screenFrame(frame)) { [weak self] in
+            self?.frameInFlight = false
+        }
     }
 
     /// One-time challenge for Face ID unlock, valid for 30 seconds.

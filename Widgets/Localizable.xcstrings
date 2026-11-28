@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Lock Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i Kilitle"
+          }
+        }
+      }
+    },
+    "Locks your Mac's screen.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin ekranını kilitler."
+          }
+        }
+      }
+    },
+    "Mac Volume Down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Ses −"
+          }
+        }
+      }
+    },
+    "Mac Volume Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Ses +"
+          }
+        }
+      }
+    },
+    "Next Track on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Sonraki Parça"
+          }
+        }
+      }
+    },
+    "Play/Pause": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat/Durdur"
+          }
+        }
+      }
+    },
+    "Play/Pause on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Oynat/Durdur"
+          }
+        }
+      }
+    },
+    "Plays or pauses music and video on your Mac.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki müziği ve videoyu oynatır ya da durdurur."
+          }
+        }
+      }
+    },
+    "Previous Track on Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Önceki Parça"
+          }
+        }
+      }
+    },
+    "Turns your Mac's volume down.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin sesini kısar."
+          }
+        }
+      }
+    },
+    "Turns your Mac's volume up.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin sesini açar."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

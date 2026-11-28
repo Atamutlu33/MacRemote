@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct MacRemoteApp: App {
-    @StateObject private var connection = ConnectionManager()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var connection = ConnectionManager.shared
 
     var body: some Scene {
         WindowGroup {
@@ -15,13 +16,14 @@ struct MacRemoteApp: App {
 }
 
 enum AppTab: CaseIterable, Hashable {
-    case remote, trackpad, keyboard, mac
+    case remote, trackpad, keyboard, screen, mac
 
     var title: LocalizedStringKey {
         switch self {
         case .remote: return "Remote"
         case .trackpad: return "Trackpad"
         case .keyboard: return "Keyboard"
+        case .screen: return "Screen"
         case .mac: return "Mac"
         }
     }
@@ -31,6 +33,7 @@ enum AppTab: CaseIterable, Hashable {
         case .remote: return "appletvremote.gen4"
         case .trackpad: return "rectangle.and.hand.point.up.left"
         case .keyboard: return "keyboard"
+        case .screen: return "play.display"
         case .mac: return "laptopcomputer"
         }
     }
@@ -80,6 +83,10 @@ struct RootView: View {
 struct MainView: View {
     @EnvironmentObject private var connection: ConnectionManager
     @State private var selection: AppTab = .remote
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// The Screen tab turned sideways: full screen, no tab bar.
+    private var isFullScreen: Bool { selection == .screen && verticalSizeClass == .compact }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -88,13 +95,16 @@ struct MainView: View {
                 case .remote: RemoteTab()
                 case .trackpad: TrackpadTab()
                 case .keyboard: KeyboardTab()
+                case .screen: ScreenTab(feed: connection.screenFeed)
                 case .mac: MacTab()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            FloatingTabBar(selection: $selection)
-                .ignoresSafeArea(.keyboard)
+            if !isFullScreen {
+                FloatingTabBar(selection: $selection)
+                    .ignoresSafeArea(.keyboard)
+            }
         }
         .overlay(alignment: .top) { BannerView() }
         .animation(.spring(duration: 0.35), value: connection.banner)
