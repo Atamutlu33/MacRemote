@@ -97,10 +97,35 @@ final class UnlockService {
 
     // MARK: - Lock state
 
+    /// Lock state reported by the system's distributed notifications (nil until the first one).
+    private var notifiedLocked: Bool?
+    private var observers: [NSObjectProtocol] = []
+
+    /// Called on the main queue whenever the screen locks or unlocks.
+    var onLockChange: ((Bool) -> Void)?
+
+    /// Short description of the last unlock attempt, shown in the Mac window.
+    private(set) var lastAttempt: String?
+
+    func startObservingLock() {
+        let center = DistributedNotificationCenter.default()
+        observers.append(center.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
+            self?.notifiedLocked = true
+            self?.onLockChange?(true)
+        })
+        observers.append(center.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
+            self?.notifiedLocked = false
+            self?.onLockChange?(false)
+        })
+    }
+
     var isScreenLocked: Bool {
-        guard let info = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
-        if let locked = info["CGSSessionScreenIsLocked"] as? Bool { return locked }
-        if let locked = info["CGSSessionScreenIsLocked"] as? Int { return locked != 0 }
+        if let info = CGSessionCopyCurrentDictionary() as? [String: Any] {
+            if let locked = info["CGSSessionScreenIsLocked"] as? Bool, locked { return true }
+            if let locked = info["CGSSessionScreenIsLocked"] as? Int, locked != 0 { return true }
+        }
+        if notifiedLocked == true { return true }
+        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow" { return true }
         return false
     }
 
@@ -116,27 +141,60 @@ final class UnlockService {
 
     func unlock(input: InputControl, completion: @escaping (UnlockResult) -> Void) {
         guard isScreenLocked else {
+            record(String(localized: "Mac wasn't locked – nothing typed"))
             completion(.notLocked)
             return
         }
         guard let password = readPassword() else {
+            record(String(localized: "No saved password (or Keychain refused access)"))
             completion(.noPassword)
             return
         }
 
+        record(String(localized: "Waking the display…"))
         wakeDisplay()
-        // Nudge the lock screen so the password field is ready.
-        input.move(dx: 1, dy: 0)
+        input.move(dx: 2, dy: 0)
+        input.move(dx: -2, dy: 0)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            input.type(password)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                input.press(keyCode: KeyCodes.returnKey, flags: [])
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                    completion(self?.isScreenLocked == false ? .unlocked : .failed)
+        let layout = KeyboardLayoutMap.current()
+        let missing = password.filter { layout[$0] == nil }.count
+
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            // Clear anything already in the field, then type key by key.
+            for _ in 0..<4 {
+                input.press(keyCode: KeyCodes.delete, flags: [])
+                usleep(15_000)
+            }
+            for character in password {
+                if let key = layout[character] {
+                    input.press(keyCode: key.code, flags: key.flags)
+                } else {
+                    input.type(String(character))
+                }
+                usleep(35_000)
+            }
+            usleep(120_000)
+            input.press(keyCode: KeyCodes.returnKey, flags: [])
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                guard let self else { return }
+                if self.isScreenLocked {
+                    self.record(missing > 0
+                        ? String(localized: "Typed the password but the Mac stayed locked (\(missing) characters not on the current keyboard layout)")
+                        : String(localized: "Typed the password but the Mac stayed locked"))
+                    completion(.failed)
+                } else {
+                    self.record(String(localized: "Unlocked"))
+                    completion(.unlocked)
                 }
             }
         }
+    }
+
+    private func record(_ text: String) {
+        let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
+        lastAttempt = "\(time) · \(text)"
+        onLockChange?(isScreenLocked)
     }
 
     private func wakeDisplay() {

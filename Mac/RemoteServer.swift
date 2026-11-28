@@ -14,6 +14,7 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var addresses: [String] = []
 
     @Published private(set) var unlockPasswordSaved = false
+    @Published private(set) var lastUnlockAttempt: String?
 
     let store = PairingStore()
     let system = SystemControl()
@@ -41,6 +42,14 @@ final class RemoteServer: ObservableObject {
         addresses = NetworkInfo.addresses()
         unlockPasswordSaved = unlocker.isPasswordSaved
         _ = sampler.cpuUsage() // prime the CPU delta
+
+        unlocker.onLockChange = { [weak self] _ in
+            guard let self else { return }
+            self.lastUnlockAttempt = self.unlocker.lastAttempt
+            // Tell the iPhone right away so the Unlock button appears/disappears.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.broadcastState() }
+        }
+        unlocker.startObservingLock()
     }
 
     static func makePIN() -> String {

@@ -160,6 +160,21 @@ IOS = {
  "Zoom In": "Yakınlaştır",
  "Zoom Out": "Uzaklaştır",
  "Look Up": "Sözlükte Bak",
+ "Clear": "Sil",
+ "Every key goes straight to your Mac. Dictation works too.": "Her tuş doğrudan Mac'ine gider. Dikte de çalışır.",
+ "Live": "Canlı",
+ "Modifiers": "Değiştirici Tuşlar",
+ "Multi-touch": "Çoklu dokunma",
+ "Offline – tap to retry": "Çevrimdışı – yeniden dene",
+ "Re-pair key": "Anahtarı yenile",
+ "Settings": "Ayarlar",
+ "Tailscale": "Tailscale",
+ "Tap to type": "Yazmak için dokun",
+ "Transport": "Çalma",
+ "Wi-Fi": "Wi-Fi",
+ "Remote link": "Uzak bağlantı",
+ "Online": "Çevrimiçi",
+ "Link": "Bağlantı",
 }
 
 MAC = {
@@ -191,6 +206,13 @@ MAC = {
  "Unlock with Face ID": "Face ID ile Kilit Aç",
  "Reset Permission": "İzni Sıfırla",
  "Already switched on but still shown here? Click Reset Permission, then switch MacRemoteHelper on again in the list.": "Açık olduğu hâlde burada görünüyor mu? İzni Sıfırla'ya tıkla, sonra listede MacRemoteHelper'ı yeniden aç.",
+ "Last attempt: %@": "Son deneme: %@",
+ "Mac wasn't locked – nothing typed": "Mac kilitli değildi – hiçbir şey yazılmadı",
+ "No saved password (or Keychain refused access)": "Kayıtlı parola yok (ya da Anahtar Zinciri erişime izin vermedi)",
+ "Typed the password but the Mac stayed locked": "Parola yazıldı ama Mac kilitli kaldı",
+ "Typed the password but the Mac stayed locked (%lld characters not on the current keyboard layout)": "Parola yazıldı ama Mac kilitli kaldı (%lld karakter mevcut klavye düzeninde yok)",
+ "Unlocked": "Kilit açıldı",
+ "Waking the display…": "Ekran uyandırılıyor…",
 }
 
 INFOPLIST_IOS = {

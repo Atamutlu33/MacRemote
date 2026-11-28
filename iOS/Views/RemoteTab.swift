@@ -3,12 +3,13 @@ import SwiftUI
 struct RemoteTab: View {
     @EnvironmentObject private var connection: ConnectionManager
 
+    enum DialMode { case volume, brightness }
+
+    @State private var dialMode: DialMode = .volume
     @State private var volume: Double = 0.5
-    @State private var isEditingVolume = false
     @State private var brightness: Double = 0.5
-    @State private var isEditingBrightness = false
+    @State private var isTurning = false
     @State private var pendingPowerAction: PowerAction?
-    @State private var tapCount = 0
 
     enum PowerAction: Identifiable {
         case restart, shutDown
@@ -17,26 +18,38 @@ struct RemoteTab: View {
 
     private var isConnected: Bool { connection.phase == .connected }
     private var state: MacState? { connection.state }
+    private var canUnlock: Bool {
+        guard let state else { return false }
+        return state.unlockKeyRegistered && state.unlockPasswordSaved
+    }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                MacHeader(title: "Remote")
-                controls
+            VStack(spacing: 16) {
+                StatusDisplay(screen: "Remote")
+                if state?.accessibilityGranted == false {
+                    accessibilityNotice
+                }
+                if let state, state.isLocked, canUnlock {
+                    unlockKey
+                }
+                dialPlate
+                transportPlate
+                powerPlate
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
-        .sensoryFeedback(.impact(weight: .medium), trigger: tapCount)
         .onAppear(perform: syncFromState)
         .onChange(of: connection.state) { _, _ in syncFromState() }
         .confirmationDialog(confirmTitle, isPresented: confirmBinding, titleVisibility: .visible, presenting: pendingPowerAction) { action in
             switch action {
             case .restart:
-                Button("Restart", role: .destructive) { fire(.restart) }
+                Button("Restart", role: .destructive) { connection.send(.restart) }
             case .shutDown:
-                Button("Shut Down", role: .destructive) { fire(.shutDown) }
+                Button("Shut Down", role: .destructive) { connection.send(.shutDown) }
             }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
@@ -44,227 +57,209 @@ struct RemoteTab: View {
         }
     }
 
-    private var controls: some View {
-            VStack(spacing: 18) {
-                if state?.accessibilityGranted == false {
-                    accessibilityHint
-                }
-                if let state, state.isLocked, state.unlockKeyRegistered, state.unlockPasswordSaved {
-                    unlockHero
-                }
+    // MARK: Plates
 
-                mediaPanel
-                volumePanel
-                if state == nil || state?.brightness != nil {
-                    brightnessPanel
-                }
-                actionsPanel
-            }
-            .disabled(!isConnected)
-            .opacity(isConnected ? 1 : 0.55)
-            .animation(.smooth, value: isConnected)
-    }
-
-    // MARK: Panels
-
-    private var accessibilityHint: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "hand.raised.fill")
-                .foregroundStyle(.orange)
+    private var accessibilityNotice: some View {
+        HStack(alignment: .top, spacing: 10) {
+            LED(isOn: true, size: 8).padding(.top, 3)
             Text("Mouse, keyboard and play/pause need the Accessibility permission on your Mac (System Settings → Privacy & Security → Accessibility → MacRemoteHelper).")
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.9))
+                .lcdText(size: 11)
         }
-        .glassPanel(cornerRadius: 22, padding: 14)
+        .lcdScreen()
     }
 
-    private var unlockHero: some View {
+    private var unlockKey: some View {
         Button {
             connection.unlockMac()
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: connection.isUnlocking ? "ellipsis" : "faceid")
-                    .font(.system(size: 30, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .symbolEffect(.pulse, isActive: connection.isUnlocking)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Mac is locked")
-                        .font(.headline)
+                VStack(alignment: .leading, spacing: 3) {
+                    Engraved("Mac is locked", size: 10, color: .white.opacity(0.85))
                     Text("Unlock with Face ID")
-                        .font(.subheadline)
-                        .opacity(0.8)
+                        .font(.system(size: 17, weight: .semibold))
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .bold))
             }
-            .foregroundStyle(.white)
-            .padding(18)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity, minHeight: 74)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.tint(Theme.accent.opacity(0.7)).interactive(), in: .rect(cornerRadius: 26))
-        .disabled(connection.isUnlocking)
+        .buttonStyle(MetalKeyStyle(shape: .rounded(20), accent: true))
+        .disabled(connection.isUnlocking || !isConnected)
     }
 
-    private var mediaPanel: some View {
+    private var dialPlate: some View {
         VStack(spacing: 16) {
-            HStack {
-                SectionTitle(title: "Media", systemImage: "music.note")
+            HStack(spacing: 10) {
+                modeKey("Volume", mode: .volume)
+                modeKey("Brightness", mode: .brightness)
+                    .disabled(state != nil && state?.brightness == nil)
                 Spacer()
-            }
-            GlassEffectContainer(spacing: 24) {
-                HStack(spacing: 26) {
-                    mediaButton("backward.fill", size: 60, label: "Previous") { fire(.previousTrack) }
-                    Button {
-                        fire(.playPause)
-                    } label: {
-                        Image(systemName: "playpause.fill")
-                            .font(.system(size: 34, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 96, height: 96)
+                Button {
+                    connection.send(.toggleMute)
+                } label: {
+                    HStack(spacing: 7) {
+                        LED(isOn: state?.muted == true, color: HW.red, size: 6)
+                        Image(systemName: state?.muted == true ? "speaker.slash.fill" : "speaker.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                        Engraved("Mute", size: 9)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Theme.accent.opacity(0.75)).interactive(), in: .circle)
-                    .accessibilityLabel(Text("Play / Pause"))
-                    mediaButton("forward.fill", size: 60, label: "Next") { fire(.nextTrack) }
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
                 }
+                .buttonStyle(MetalKeyStyle(shape: .rounded(11), lit: state?.muted == true))
+                .disabled(dialMode != .volume || !isConnected)
+                .opacity(dialMode == .volume ? 1 : 0.4)
+            }
+
+            HStack(spacing: 4) {
+                stepKey(systemImage: "minus") { step(-1) }
+                RotaryDial(
+                    value: dialMode == .volume ? $volume : $brightness,
+                    steps: 32,
+                    label: dialMode == .volume ? LocalizedStringKey("Volume") : LocalizedStringKey("Brightness"),
+                    readout: readout,
+                    isEnabled: isConnected && dialAvailable,
+                    onEditingChanged: { editing in
+                        isTurning = editing
+                        if !editing { sendDialValue(throttled: false) }
+                    },
+                    onChange: { _ in sendDialValue(throttled: true) }
+                )
+                .frame(maxWidth: 260)
+                stepKey(systemImage: "plus") { step(1) }
             }
             .frame(maxWidth: .infinity)
         }
-        .glassPanel()
+        .metalPlate()
     }
 
-    private func mediaButton(_ symbol: String, size: CGFloat, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func modeKey(_ title: LocalizedStringKey, mode: DialMode) -> some View {
+        Button {
+            withAnimation(.spring(duration: 0.3)) { dialMode = mode }
+        } label: {
+            HStack(spacing: 7) {
+                LED(isOn: dialMode == mode, size: 6)
+                Engraved(title, size: 9, color: dialMode == mode ? HW.ink : HW.inkDim)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+        }
+        .buttonStyle(MetalKeyStyle(shape: .rounded(11)))
+    }
+
+    private func stepKey(systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .bold))
+                .frame(width: 46, height: 46)
+        }
+        .buttonStyle(MetalKeyStyle(shape: .circle))
+        .buttonRepeatBehavior(.enabled)
+        .disabled(!isConnected || !dialAvailable)
+    }
+
+    private var transportPlate: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Engraved("Transport")
+            HStack(spacing: 12) {
+                transportKey("backward.fill", label: "Previous") { connection.send(.previousTrack) }
+                Button {
+                    connection.send(.playPause)
+                } label: {
+                    Image(systemName: "playpause.fill")
+                        .font(.system(size: 26, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 74)
+                }
+                .buttonStyle(MetalKeyStyle(shape: .rounded(18), accent: true))
+                .accessibilityLabel(Text("Play / Pause"))
+                transportKey("forward.fill", label: "Next") { connection.send(.nextTrack) }
+            }
+        }
+        .metalPlate()
+        .disabled(!isConnected)
+    }
+
+    private func transportKey(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: size, height: size)
+                .font(.system(size: 20, weight: .semibold))
+                .frame(maxWidth: .infinity, minHeight: 74)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
         .accessibilityLabel(Text(label))
     }
 
-    private var volumePanel: some View {
+    private var powerPlate: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                SectionTitle(title: "Volume", systemImage: "speaker.wave.2.fill")
-                Spacer()
-                Text(verbatim: volumeText)
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-            }
-            HStack(spacing: 12) {
-                GlassSlider(
-                    value: $volume,
-                    tint: state?.muted == true ? .gray : Theme.volume,
-                    minIcon: "speaker.fill",
-                    maxIcon: "speaker.wave.3.fill",
-                    onEditingChanged: { editing in
-                        isEditingVolume = editing
-                        if !editing { connection.send(.setVolume(Int((volume * 100).rounded()))) }
-                    },
-                    onChange: { newValue in
-                        connection.sendThrottled(.setVolume(Int((newValue * 100).rounded())))
-                    }
-                )
-                Button {
-                    fire(.toggleMute)
-                } label: {
-                    Image(systemName: state?.muted == true ? "speaker.slash.fill" : "speaker.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(state?.muted == true ? Theme.danger : .white)
-                        .frame(width: 58, height: 58)
+            Engraved("Power")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                HardwareKey(title: "Sleep", systemImage: "moon.zzz.fill") { connection.send(.sleep) }
+                HardwareKey(title: "Display Off", systemImage: "display") { connection.send(.displayOff) }
+                HardwareKey(title: "Lock", systemImage: "lock.fill") { connection.send(.lock) }
+                HardwareKey(title: "Unlock", systemImage: "faceid", lit: state?.isLocked == true) {
+                    connection.unlockMac()
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(Text(state?.muted == true ? LocalizedStringKey("Unmute") : LocalizedStringKey("Mute")))
-            }
-            .disabled(state != nil && state?.volume == nil)
-        }
-        .glassPanel()
-    }
-
-    private var brightnessPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                SectionTitle(title: "Brightness", systemImage: "sun.max.fill")
-                Spacer()
-                Text(verbatim: "\(Int((brightness * 100).rounded()))%")
-                    .font(.system(.title3, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-            }
-            GlassSlider(
-                value: $brightness,
-                tint: Theme.brightness,
-                minIcon: "sun.min.fill",
-                maxIcon: "sun.max.fill",
-                onEditingChanged: { editing in
-                    isEditingBrightness = editing
-                    if !editing { connection.send(.setBrightness(brightness)) }
-                },
-                onChange: { newValue in
-                    connection.sendThrottled(.setBrightness(newValue))
-                }
-            )
-        }
-        .glassPanel()
-    }
-
-    private var actionsPanel: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SectionTitle(title: "Power", systemImage: "power")
-            GlassEffectContainer(spacing: 18) {
-                VStack(spacing: 18) {
-                    HStack(spacing: 8) {
-                        GlassActionButton(title: "Sleep", systemImage: "moon.zzz.fill", tint: Theme.accent) { fire(.sleep) }
-                        GlassActionButton(title: "Display Off", systemImage: "display", tint: Theme.memory) { fire(.displayOff) }
-                        GlassActionButton(title: "Lock", systemImage: "lock.fill", tint: Theme.brightness) { fire(.lock) }
-                    }
-                    HStack(spacing: 8) {
-                        if let state, state.unlockKeyRegistered, state.unlockPasswordSaved {
-                            GlassActionButton(title: "Unlock", systemImage: "faceid", tint: Theme.battery) {
-                                connection.unlockMac()
-                            }
-                        }
-                        GlassActionButton(title: "Restart", systemImage: "arrow.clockwise", tint: .orange) {
-                            pendingPowerAction = .restart
-                        }
-                        GlassActionButton(title: "Shut Down", systemImage: "power", tint: Theme.danger) {
-                            pendingPowerAction = .shutDown
-                        }
-                    }
-                }
+                .disabled(!canUnlock)
+                .opacity(canUnlock ? 1 : 0.45)
+                HardwareKey(title: "Restart", systemImage: "arrow.clockwise") { pendingPowerAction = .restart }
+                HardwareKey(title: "Shut Down", systemImage: "power") { pendingPowerAction = .shutDown }
             }
         }
-        .glassPanel()
+        .metalPlate()
+        .disabled(!isConnected)
     }
 
-    // MARK: Helpers
+    // MARK: Dial logic
 
-    private func fire(_ command: Command) {
-        tapCount += 1
-        connection.send(command)
+    private var dialAvailable: Bool {
+        guard let state else { return false }
+        return dialMode == .volume ? state.volume != nil : state.brightness != nil
+    }
+
+    private var readout: String {
+        guard state != nil, dialAvailable else { return "--" }
+        if dialMode == .volume, state?.muted == true { return "MUTE" }
+        let value = dialMode == .volume ? volume : brightness
+        return String(format: "%02d", Int((value * 100).rounded()))
+    }
+
+    private func step(_ direction: Double) {
+        let delta = direction / 16
+        if dialMode == .volume {
+            volume = min(max(volume + delta, 0), 1)
+        } else {
+            brightness = min(max(brightness + delta, 0), 1)
+        }
+        sendDialValue(throttled: false)
+    }
+
+    private func sendDialValue(throttled: Bool) {
+        let command: Command = dialMode == .volume
+            ? .setVolume(Int((volume * 100).rounded()))
+            : .setBrightness(brightness)
+        if throttled {
+            connection.sendThrottled(command)
+        } else {
+            connection.send(command)
+        }
     }
 
     private func syncFromState() {
-        guard let state else { return }
-        if !isEditingVolume, let value = state.volume {
+        guard let state, !isTurning else { return }
+        if let value = state.volume {
             withAnimation(.smooth) { volume = Double(value) / 100 }
         }
-        if !isEditingBrightness, let value = state.brightness {
+        if let value = state.brightness {
             withAnimation(.smooth) { brightness = value }
         }
-    }
-
-    private var volumeText: String {
-        guard let state else { return "—" }
-        guard state.volume != nil else { return "—" }
-        return state.muted ? String(localized: "Muted") : "\(Int((volume * 100).rounded()))%"
+        if state.brightness == nil, dialMode == .brightness {
+            dialMode = .volume
+        }
     }
 
     private var confirmBinding: Binding<Bool> {

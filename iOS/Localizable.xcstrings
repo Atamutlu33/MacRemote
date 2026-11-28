@@ -201,6 +201,16 @@
         }
       }
     },
+    "Clear": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        }
+      }
+    },
     "Click the MacRemote icon in your Mac's menu bar and enter the 6-digit PIN shown there.": {
       "localizations": {
         "tr": {
@@ -317,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekran kapatıldı"
+          }
+        }
+      }
+    },
+    "Every key goes straight to your Mac. Dictation works too.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her tuş doğrudan Mac'ine gider. Dikte de çalışır."
           }
         }
       }
@@ -467,6 +487,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sol Tık"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı"
           }
         }
       }
@@ -631,12 +671,32 @@
         }
       }
     },
+    "Modifiers": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştirici Tuşlar"
+          }
+        }
+      }
+    },
     "Mouse, keyboard and play/pause need the Accessibility permission on your Mac (System Settings → Privacy & Security → Accessibility → MacRemoteHelper).": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Fare, klavye ve oynat/duraklat için Mac'te Erişilebilirlik izni gerekiyor (Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik → MacRemoteHelper)."
+          }
+        }
+      }
+    },
+    "Multi-touch": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çoklu dokunma"
           }
         }
       }
@@ -771,6 +831,16 @@
         }
       }
     },
+    "Offline – tap to retry": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimdışı – yeniden dene"
+          }
+        }
+      }
+    },
     "On battery": {
       "localizations": {
         "tr": {
@@ -807,6 +877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inde MacRemoteHelper'ı aç ve \"Face ID ile Kilit Aç\" bölümüne giriş parolanı kaydet."
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimiçi"
           }
         }
       }
@@ -971,6 +1051,16 @@
         }
       }
     },
+    "Re-pair key": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtarı yenile"
+          }
+        }
+      }
+    },
     "Ready": {
       "localizations": {
         "tr": {
@@ -1017,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uzak adres…"
+          }
+        }
+      }
+    },
+    "Remote link": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzak bağlantı"
           }
         }
       }
@@ -1097,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tümünü Seç"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar"
           }
         }
       }
@@ -1221,6 +1331,16 @@
         }
       }
     },
+    "Tailscale": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale"
+          }
+        }
+      }
+    },
     "Tailscale name or IP": {
       "localizations": {
         "tr": {
@@ -1247,6 +1367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eşleştirmek için dokun"
+          }
+        }
+      }
+    },
+    "Tap to type": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazmak için dokun"
           }
         }
       }
@@ -1327,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trackpad"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalma"
           }
         }
       }
@@ -1537,6 +1677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac bekleniyor…"
+          }
+        }
+      }
+    },
+    "Wi-Fi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
           }
         }
       }

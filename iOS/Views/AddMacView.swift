@@ -26,7 +26,7 @@ struct AddMacView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background { AppBackground() }
+            .background { HardwareBackground() }
             .navigationTitle("Add Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

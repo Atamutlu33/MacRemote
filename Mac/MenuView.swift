@@ -115,6 +115,12 @@ struct MenuView: View {
                 Text("On your iPhone, open the Mac tab and turn on Face ID unlock.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                if let attempt = server.lastUnlockAttempt {
+                    Text("Last attempt: \(attempt)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 Text("Enter your Mac login password once. It stays in this Mac's Keychain and is typed into the lock screen only after Face ID succeeds on your iPhone.")
                     .font(.caption2)

@@ -6,187 +6,275 @@ struct KeyboardTab: View {
     @State private var isTyping = false
     @State private var typed = ""
     @State private var modifiers: Set<KeyModifier> = []
-    @State private var tapCount = 0
 
     private var isConnected: Bool { connection.phase == .connected }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                MacHeader(title: "Keyboard")
-                Group {
-                    echoPanel
-                    modifierRow
-                    shortcutsPanel
-                    navigationPanel
+                StatusDisplay(screen: "Keyboard")
+                displayPanel
+                if !isTyping {
+                    modifierPlate
+                    shortcutsPlate
+                    navigationPlate
                 }
-                .disabled(!isConnected)
-                .opacity(isConnected ? 1 : 0.55)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, isTyping ? 16 : 120)
+            .disabled(!isConnected)
         }
         .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.never)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            if isTyping {
+                typingStrip
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .background(
             KeyCapture(
                 isActive: isTyping && isConnected,
                 onText: handleText,
-                onDelete: handleDelete
+                onDelete: handleDelete,
+                onResign: { withAnimation(.smooth) { isTyping = false } }
             )
             .frame(width: 1, height: 1)
             .opacity(0.01)
         )
-        .sensoryFeedback(.impact(weight: .light), trigger: tapCount)
+        .animation(.smooth(duration: 0.3), value: isTyping)
         .onDisappear { isTyping = false }
     }
 
-    // MARK: Panels
+    // MARK: Display
 
-    private var echoPanel: some View {
+    private var displayPanel: some View {
         Button {
-            withAnimation(.smooth) { isTyping.toggle() }
+            isTyping.toggle()
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    SectionTitle(title: "Typing to Mac", systemImage: "keyboard")
+                    Text("Typing to Mac")
+                        .textCase(.uppercase)
+                        .lcdText(size: 10, color: HW.orange.opacity(0.6))
                     Spacer()
-                    Text(isTyping ? LocalizedStringKey("Hide keyboard") : LocalizedStringKey("Show keyboard"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                }
-                HStack(spacing: 2) {
-                    Text(verbatim: typed.isEmpty ? " " : String(typed.suffix(60)))
-                        .font(.system(.title3, design: .monospaced))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .truncationMode(.head)
-                    if isTyping {
-                        BlinkingCaret()
+                    HStack(spacing: 6) {
+                        LED(isOn: isTyping, size: 6)
+                        Text(isTyping ? LocalizedStringKey("Live") : LocalizedStringKey("Tap to type"))
+                            .textCase(.uppercase)
+                            .lcdText(size: 10, color: HW.orange.opacity(isTyping ? 1 : 0.6))
                     }
+                }
+                HStack(alignment: .lastTextBaseline, spacing: 0) {
+                    Text(verbatim: typed.isEmpty ? "_" : String(typed.suffix(80)))
+                        .lcdText(size: 20)
+                        .lineLimit(3)
+                        .truncationMode(.head)
+                        .opacity(typed.isEmpty && !isTyping ? 0.3 : 1)
+                    if isTyping { BlockCursor() }
                     Spacer(minLength: 0)
                 }
-                if typed.isEmpty {
-                    Text("Tap here and type: every key goes straight to your Mac. Dictation works too.")
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.6))
+                .frame(minHeight: 56, alignment: .topLeading)
+                if !isTyping {
+                    Text("Every key goes straight to your Mac. Dictation works too.")
+                        .lcdText(size: 10, color: HW.orange.opacity(0.45))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .glassPanel()
+        .lcdScreen(padding: 16)
     }
 
-    private var modifierRow: some View {
-        GlassEffectContainer(spacing: 10) {
+    // MARK: Plates (keyboard hidden)
+
+    private var modifierPlate: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Engraved("Modifiers")
             HStack(spacing: 10) {
-                modifierChip(.command, symbol: "command")
-                modifierChip(.option, symbol: "option")
-                modifierChip(.control, symbol: "control")
-                modifierChip(.shift, symbol: "shift")
+                ForEach(KeyModifier.allCases, id: \.self) { modifier in
+                    modifierKey(modifier, height: 54)
+                }
             }
         }
+        .metalPlate()
     }
 
-    private func modifierChip(_ modifier: KeyModifier, symbol: String) -> some View {
-        let isOn = modifiers.contains(modifier)
-        return Button {
-            if isOn { modifiers.remove(modifier) } else { modifiers.insert(modifier) }
-            tapCount += 1
-        } label: {
-            Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 52)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(isOn ? .regular.tint(Theme.accent.opacity(0.8)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 18))
-    }
-
-    private var shortcutsPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionTitle(title: "Shortcuts", systemImage: "command")
+    private var shortcutsPlate: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Engraved("Shortcuts")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                 ForEach(Shortcut.all) { shortcut in
                     Button {
                         fire(shortcut.stroke)
                     } label: {
-                        VStack(spacing: 4) {
+                        VStack(spacing: 5) {
                             Text(verbatim: shortcut.keys)
-                                .font(.system(.callout, design: .rounded).weight(.bold))
-                                .foregroundStyle(.white)
-                            Text(shortcut.title)
-                                .font(.caption2)
-                                .foregroundStyle(.white.opacity(0.65))
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            Engraved(shortcut.title, size: 7.5)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                                .minimumScaleFactor(0.6)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .frame(maxWidth: .infinity, minHeight: 60)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+                    .buttonStyle(MetalKeyStyle(shape: .rounded(13)))
                 }
             }
         }
-        .glassPanel()
+        .metalPlate()
     }
 
-    private var navigationPanel: some View {
-        HStack(alignment: .center, spacing: 16) {
+    private var navigationPlate: some View {
+        HStack(alignment: .center, spacing: 14) {
             VStack(spacing: 10) {
-                keyButton("esc", stroke: .key(.escape))
-                keyButton("⇥", stroke: .key(.tab))
-                keyButton("⌫", stroke: .key(.delete))
+                smallKey(label: "esc") { fire(.key(.escape)) }
+                smallKey(symbol: "arrow.right.to.line") { fire(.key(.tab)) }
+                smallKey(symbol: "delete.left") { fire(.key(.delete)) }
             }
-            Spacer()
+            Spacer(minLength: 0)
             VStack(spacing: 8) {
-                arrowButton("chevron.up", .up)
+                arrowKey("chevron.up", .up)
                 HStack(spacing: 8) {
-                    arrowButton("chevron.left", .left)
-                    arrowButton("chevron.down", .down)
-                    arrowButton("chevron.right", .right)
+                    arrowKey("chevron.left", .left)
+                    arrowKey("chevron.down", .down)
+                    arrowKey("chevron.right", .right)
                 }
             }
-            Spacer()
+            Spacer(minLength: 0)
             Button {
                 fire(.key(.returnKey))
             } label: {
                 Image(systemName: "return")
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 72, height: 150)
+                    .font(.system(size: 22, weight: .bold))
+                    .frame(width: 70, height: 150)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(Theme.accent.opacity(0.6)).interactive(), in: .rect(cornerRadius: 22))
+            .buttonStyle(MetalKeyStyle(shape: .rounded(18), accent: true))
         }
-        .glassPanel()
+        .metalPlate()
     }
 
-    private func keyButton(_ label: String, stroke: KeyStroke) -> some View {
-        Button {
-            fire(stroke)
+    // MARK: Strip above the keyboard
+
+    private var typingStrip: some View {
+        HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 7) {
+                    ForEach(KeyModifier.allCases, id: \.self) { modifier in
+                        modifierKey(modifier, height: 40, width: 44)
+                    }
+                    stripDivider
+                    stripKey(label: "esc") { fire(.key(.escape)) }
+                    stripKey(symbol: "arrow.right.to.line") { fire(.key(.tab)) }
+                    stripDivider
+                    stripKey(symbol: "arrow.left") { fire(.key(.left)) }
+                    stripKey(symbol: "arrow.down") { fire(.key(.down)) }
+                    stripKey(symbol: "arrow.up") { fire(.key(.up)) }
+                    stripKey(symbol: "arrow.right") { fire(.key(.right)) }
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 2)
+            }
+            .scrollIndicators(.hidden)
+
+            Button {
+                isTyping = false
+            } label: {
+                Image(systemName: "keyboard.chevron.compact.down")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(width: 50, height: 40)
+            }
+            .buttonStyle(MetalKeyStyle(shape: .rounded(11), accent: true))
+            .accessibilityLabel(Text("Hide keyboard"))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background {
+            Rectangle()
+                .fill(LinearGradient(colors: [HW.metalHigh, HW.metalLow], startPoint: .top, endPoint: .bottom))
+                .overlay(BrushedTexture(intensity: 0.06, seed: 5))
+                .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private var stripDivider: some View {
+        Rectangle()
+            .fill(Color.black.opacity(0.45))
+            .frame(width: 1, height: 26)
+            .padding(.horizontal, 3)
+    }
+
+    // MARK: Keys
+
+    private func modifierKey(_ modifier: KeyModifier, height: CGFloat, width: CGFloat? = nil) -> some View {
+        let isOn = modifiers.contains(modifier)
+        return Button {
+            if isOn { modifiers.remove(modifier) } else { modifiers.insert(modifier) }
         } label: {
-            Text(verbatim: label)
-                .font(.system(.callout, design: .rounded).weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 42)
+            VStack(spacing: 4) {
+                LED(isOn: isOn, size: 5)
+                Image(systemName: symbol(for: modifier))
+                    .font(.system(size: height > 44 ? 17 : 14, weight: .semibold))
+            }
+            .frame(maxWidth: width ?? .infinity, minHeight: height)
+            .frame(width: width)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
+        .buttonStyle(MetalKeyStyle(shape: .rounded(12), lit: isOn))
     }
 
-    private func arrowButton(_ symbol: String, _ key: SpecialKey) -> some View {
+    private func symbol(for modifier: KeyModifier) -> String {
+        switch modifier {
+        case .command: return "command"
+        case .option: return "option"
+        case .control: return "control"
+        case .shift: return "shift"
+        }
+    }
+
+    private func smallKey(label: String? = nil, symbol: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if let label {
+                    Text(verbatim: label.uppercased())
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                } else if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                }
+            }
+            .frame(width: 62, height: 44)
+        }
+        .buttonStyle(MetalKeyStyle(shape: .rounded(12)))
+        .buttonRepeatBehavior(.enabled)
+    }
+
+    private func stripKey(label: String? = nil, symbol: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if let label {
+                    Text(verbatim: label.uppercased())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                } else if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                }
+            }
+            .frame(width: 44, height: 40)
+        }
+        .buttonStyle(MetalKeyStyle(shape: .rounded(11)))
+        .buttonRepeatBehavior(.enabled)
+    }
+
+    private func arrowKey(_ symbol: String, _ key: SpecialKey) -> some View {
         Button {
             fire(.key(key))
         } label: {
             Image(systemName: symbol)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
+                .font(.system(size: 16, weight: .bold))
+                .frame(width: 50, height: 50)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        .buttonStyle(MetalKeyStyle(shape: .rounded(13)))
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -198,17 +286,12 @@ struct KeyboardTab: View {
         let extra = modifiers.filter { !combined.modifiers.contains($0) }
         combined.modifiers.append(contentsOf: KeyModifier.allCases.filter { extra.contains($0) })
         modifiers.removeAll()
-        tapCount += 1
         connection.send(.keyStroke(combined))
     }
 
     private func handleText(_ text: String) {
         if !modifiers.isEmpty, text.count == 1 {
-            if text == "\n" {
-                fire(.key(.returnKey))
-            } else {
-                fire(.char(text))
-            }
+            fire(text == "\n" ? .key(.returnKey) : .char(text))
             return
         }
         connection.send(.typeText(text))
@@ -254,16 +337,17 @@ private struct Shortcut: Identifiable {
     ]
 }
 
-private struct BlinkingCaret: View {
+private struct BlockCursor: View {
     @State private var visible = true
 
     var body: some View {
         Rectangle()
-            .fill(Theme.accent)
-            .frame(width: 2, height: 22)
+            .fill(HW.orange)
+            .frame(width: 11, height: 20)
+            .shadow(color: HW.orange.opacity(0.7), radius: 4)
             .opacity(visible ? 1 : 0)
             .onAppear {
-                withAnimation(.easeInOut(duration: 0.55).repeatForever()) { visible = false }
+                withAnimation(.easeInOut(duration: 0.5).repeatForever()) { visible = false }
             }
     }
 }
@@ -274,6 +358,7 @@ private struct BlinkingCaret: View {
 final class KeyCaptureView: UIView, UIKeyInput {
     var onText: ((String) -> Void)?
     var onDelete: (() -> Void)?
+    var onResign: (() -> Void)?
 
     var hasText: Bool { true }
     override var canBecomeFirstResponder: Bool { true }
@@ -294,23 +379,28 @@ final class KeyCaptureView: UIView, UIKeyInput {
     func deleteBackward() {
         onDelete?()
     }
+
+    override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        if resigned { onResign?() }
+        return resigned
+    }
 }
 
 struct KeyCapture: UIViewRepresentable {
     var isActive: Bool
     var onText: (String) -> Void
     var onDelete: () -> Void
+    var onResign: () -> Void
 
     func makeUIView(context: Context) -> KeyCaptureView {
         let view = KeyCaptureView()
-        view.onText = onText
-        view.onDelete = onDelete
+        configure(view)
         return view
     }
 
     func updateUIView(_ view: KeyCaptureView, context: Context) {
-        view.onText = onText
-        view.onDelete = onDelete
+        configure(view)
         let shouldBeActive = isActive
         DispatchQueue.main.async {
             if shouldBeActive, !view.isFirstResponder {
@@ -319,5 +409,11 @@ struct KeyCapture: UIViewRepresentable {
                 view.resignFirstResponder()
             }
         }
+    }
+
+    private func configure(_ view: KeyCaptureView) {
+        view.onText = onText
+        view.onDelete = onDelete
+        view.onResign = onResign
     }
 }

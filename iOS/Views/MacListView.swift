@@ -26,14 +26,14 @@ private struct MacListContent: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(spacing: 16) {
                 header
 
                 if !connection.savedMacs.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle(title: "My Macs", systemImage: "star.fill")
+                        Engraved("My Macs")
                         ForEach(connection.savedMacs) { mac in
-                            MacCard(
+                            MacKey(
                                 name: mac.name,
                                 detail: detail(for: mac),
                                 isNearby: browser.endpoint(for: mac.id) != nil
@@ -49,60 +49,60 @@ private struct MacListContent: View {
                             }
                         }
                     }
+                    .metalPlate()
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle(title: "Nearby", systemImage: "wifi")
+                    Engraved("Nearby")
                     if nearbyUnsaved.isEmpty {
-                        HStack(spacing: 12) {
-                            ProgressView().tint(.white)
+                        HStack(spacing: 10) {
+                            ProgressView().tint(HW.orange)
                             Text("Looking for Macs on this Wi-Fi…")
-                                .foregroundStyle(.white.opacity(0.75))
+                                .textCase(.uppercase)
+                                .lcdText(size: 11)
                         }
-                        .glassPanel(cornerRadius: 24)
+                        .lcdScreen()
                     } else {
                         ForEach(nearbyUnsaved) { found in
-                            MacCard(name: found.name, detail: String(localized: "Tap to pair"), isNearby: true) {
+                            MacKey(name: found.name, detail: String(localized: "Tap to pair"), isNearby: true) {
                                 connection.select(found)
                             }
                         }
                     }
                     Text("Open MacRemoteHelper on your Mac and keep both devices on the same Wi-Fi. To control your Mac from anywhere, install Tailscale on both devices and pair once at home.")
                         .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.55))
-                        .padding(.horizontal, 4)
+                        .foregroundStyle(HW.inkDim)
                 }
+                .metalPlate()
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
         }
         .scrollIndicators(.hidden)
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "MacRemote")
-                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
-                    .foregroundStyle(.white)
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "MACREMOTE")
+                    .lcdText(size: 22, weight: .bold)
                 Text("Choose a Mac to control")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .textCase(.uppercase)
+                    .lcdText(size: 10, color: HW.orange.opacity(0.6))
             }
             Spacer()
             Button {
                 showingAdd = true
             } label: {
                 Image(systemName: "plus")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
+                    .font(.system(size: 17, weight: .bold))
+                    .frame(width: 46, height: 46)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .buttonStyle(MetalKeyStyle(shape: .circle))
             .accessibilityLabel(Text("Add Mac manually"))
         }
-        .padding(.top, 8)
+        .lcdScreen(padding: 16)
+        .padding(.top, 6)
     }
 
     private func detail(for mac: SavedMac) -> String {
@@ -116,7 +116,7 @@ private struct MacListContent: View {
     }
 }
 
-private struct MacCard: View {
+private struct MacKey: View {
     let name: String
     let detail: String
     let isNearby: Bool
@@ -124,34 +124,24 @@ private struct MacCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 Image(systemName: "laptopcomputer")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 52, height: 52)
-                    .glassEffect(.regular.tint(Theme.accent.opacity(0.5)), in: .circle)
-                VStack(alignment: .leading, spacing: 3) {
+                    .font(.system(size: 20, weight: .semibold))
+                    .frame(width: 30)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: name)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(isNearby ? Color.green : Color.white.opacity(0.35))
-                            .frame(width: 7, height: 7)
-                        Text(verbatim: detail)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.65))
-                    }
+                        .font(.system(size: 16, weight: .semibold))
+                    Engraved(LocalizedStringKey(detail), size: 8.5)
                 }
                 Spacer()
+                LED(isOn: isNearby, color: HW.green, size: 7)
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(HW.inkFaint)
             }
-            .padding(14)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 66)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
     }
 }

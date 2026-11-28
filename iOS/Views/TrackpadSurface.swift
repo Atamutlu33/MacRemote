@@ -347,10 +347,10 @@ final class TrackpadView: UIView {
         let glow = CALayer()
         glow.bounds = CGRect(x: 0, y: 0, width: 64, height: 64)
         glow.cornerRadius = 32
-        glow.backgroundColor = UIColor.white.withAlphaComponent(0.16).cgColor
-        glow.borderColor = UIColor.white.withAlphaComponent(0.45).cgColor
+        glow.backgroundColor = UIColor(red: 1.0, green: 0.45, blue: 0.1, alpha: 0.18).cgColor
+        glow.borderColor = UIColor(red: 1.0, green: 0.55, blue: 0.2, alpha: 0.6).cgColor
         glow.borderWidth = 1.5
-        glow.shadowColor = UIColor(red: 0.6, green: 0.5, blue: 1, alpha: 1).cgColor
+        glow.shadowColor = UIColor(red: 1.0, green: 0.45, blue: 0.1, alpha: 1).cgColor
         glow.shadowRadius = 18
         glow.shadowOpacity = 0.9
         glow.shadowOffset = .zero

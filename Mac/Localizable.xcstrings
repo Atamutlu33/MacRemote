@@ -81,12 +81,32 @@
         }
       }
     },
+    "Last attempt: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son deneme: %@"
+          }
+        }
+      }
+    },
     "Mac password": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac parolası"
+          }
+        }
+      }
+    },
+    "Mac wasn't locked – nothing typed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kilitli değildi – hiçbir şey yazılmadı"
           }
         }
       }
@@ -107,6 +127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağ bağlantısı yok"
+          }
+        }
+      }
+    },
+    "No saved password (or Keychain refused access)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı parola yok (ya da Anahtar Zinciri erişime izin vermedi)"
           }
         }
       }
@@ -271,12 +301,52 @@
         }
       }
     },
+    "Typed the password but the Mac stayed locked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola yazıldı ama Mac kilitli kaldı"
+          }
+        }
+      }
+    },
+    "Typed the password but the Mac stayed locked (%lld characters not on the current keyboard layout)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola yazıldı ama Mac kilitli kaldı (%lld karakter mevcut klavye düzeninde yok)"
+          }
+        }
+      }
+    },
     "Unlock with Face ID": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Face ID ile Kilit Aç"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilit açıldı"
+          }
+        }
+      }
+    },
+    "Waking the display…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran uyandırılıyor…"
           }
         }
       }
