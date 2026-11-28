@@ -27,6 +27,9 @@ struct MenuView: View {
         }
         .padding(16)
         .frame(width: 320)
+        .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
+            accessibilityGranted = AXIsProcessTrusted()
+        }
         .onAppear {
             accessibilityGranted = AXIsProcessTrusted()
             launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -85,9 +88,13 @@ struct MenuView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Open Settings") { server.system.requestAccessibility() }
-                Button("Check Again") { accessibilityGranted = AXIsProcessTrusted() }
+                Button("Reset Permission") { server.system.resetAccessibility() }
             }
             .controlSize(.small)
+            Text("Already switched on but still shown here? Click Reset Permission, then switch MacRemoteHelper on again in the list.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

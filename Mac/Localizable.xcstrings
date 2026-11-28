@@ -21,6 +21,16 @@
         }
       }
     },
+    "Already switched on but still shown here? Click Reset Permission, then switch MacRemoteHelper on again in the list.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık olduğu hâlde burada görünüyor mu? İzni Sıfırla'ya tıkla, sonra listede MacRemoteHelper'ı yeniden aç."
+          }
+        }
+      }
+    },
     "Check Again": {
       "localizations": {
         "tr": {
@@ -197,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaldır"
+          }
+        }
+      }
+    },
+    "Reset Permission": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzni Sıfırla"
           }
         }
       }

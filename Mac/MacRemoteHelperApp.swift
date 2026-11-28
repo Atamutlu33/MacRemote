@@ -8,9 +8,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         server.start()
 
-        // First run (nothing paired yet): show the window with the PIN right away,
-        // so setup works even if the menu bar icon is hidden behind the notch.
-        if server.devices.isEmpty {
+        // Show the window when started by the install script, on first run (nothing paired yet)
+        // or when a permission is missing, so setup works even if the menu bar icon is hidden
+        // behind the notch. Launching at login with everything set up stays silent.
+        let askedToShow = CommandLine.arguments.contains("--show-window")
+        if askedToShow || server.devices.isEmpty || !server.system.isAccessibilityGranted {
             showWindow()
         }
 

@@ -63,7 +63,7 @@ if [ "$STABLE_SIGNATURE" = "0" ]; then
 fi
 
 echo "→ Opening…"
-open "/Applications/$APP_NAME.app"
+open "/Applications/$APP_NAME.app" --args --show-window
 sleep 2
 
 if pgrep -x "$APP_NAME" >/dev/null; then

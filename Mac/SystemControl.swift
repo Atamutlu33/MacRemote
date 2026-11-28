@@ -65,6 +65,17 @@ final class SystemControl {
 
     var isAccessibilityGranted: Bool { AXIsProcessTrusted() }
 
+    /// Removes stale Accessibility entries (e.g. from older builds with another signature)
+    /// and asks again, so the switch in System Settings belongs to this exact app.
+    func resetAccessibility() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = ["reset", "Accessibility", Bundle.main.bundleIdentifier ?? "com.atamutlu.MacRemoteHelper"]
+        try? process.run()
+        process.waitUntilExit()
+        requestAccessibility()
+    }
+
     func requestAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)

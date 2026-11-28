@@ -189,6 +189,8 @@ MAC = {
  "That isn't your Mac login password.": "Bu, Mac giriş parolan değil.",
  "The trackpad, keyboard and play/pause need this. Turn on MacRemoteHelper in System Settings → Privacy & Security → Accessibility.": "Trackpad, klavye ve oynat/duraklat için gerekli. Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te MacRemoteHelper'ı aç.",
  "Unlock with Face ID": "Face ID ile Kilit Aç",
+ "Reset Permission": "İzni Sıfırla",
+ "Already switched on but still shown here? Click Reset Permission, then switch MacRemoteHelper on again in the list.": "Açık olduğu hâlde burada görünüyor mu? İzni Sıfırla'ya tıkla, sonra listede MacRemoteHelper'ı yeniden aç.",
 }
 
 INFOPLIST_IOS = {
