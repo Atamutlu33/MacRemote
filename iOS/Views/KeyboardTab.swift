@@ -406,7 +406,7 @@ struct KeyCapture: UIViewRepresentable {
             if shouldBeActive, !view.isFirstResponder {
                 view.becomeFirstResponder()
             } else if !shouldBeActive, view.isFirstResponder {
-                view.resignFirstResponder()
+                _ = view.resignFirstResponder()
             }
         }
     }
