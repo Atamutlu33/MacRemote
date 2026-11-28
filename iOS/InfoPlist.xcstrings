@@ -1,6 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSFaceIDUsageDescription": {
+      "comment": "Privacy - usage description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote uses Face ID to confirm it's you before unlocking your Mac."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote, Mac'inin kilidini açmadan önce senin olduğunu doğrulamak için Face ID kullanır."
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription": {
       "comment": "Privacy - usage description",
       "extractionState": "manual",

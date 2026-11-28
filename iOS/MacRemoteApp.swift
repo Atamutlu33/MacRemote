@@ -8,8 +8,14 @@ struct MacRemoteApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(connection)
+                .preferredColorScheme(.dark)
+                .tint(Theme.accent)
         }
     }
+}
+
+enum AppTab: Hashable {
+    case remote, trackpad, keyboard, mac
 }
 
 struct RootView: View {
@@ -17,13 +23,17 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        NavigationStack {
+        ZStack {
+            AppBackground()
             if connection.target == nil {
                 MacListView()
+                    .transition(.opacity)
             } else {
-                RemoteView()
+                MainTabView()
+                    .transition(.opacity)
             }
         }
+        .animation(.smooth(duration: 0.35), value: connection.target == nil)
         .sheet(isPresented: pairingSheet) {
             PairingView()
                 .environmentObject(connection)
@@ -43,5 +53,33 @@ struct RootView: View {
                 }
             }
         )
+    }
+}
+
+struct MainTabView: View {
+    @EnvironmentObject private var connection: ConnectionManager
+    @State private var selection: AppTab = .remote
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("Remote", systemImage: "appletvremote.gen4.fill", value: AppTab.remote) {
+                RemoteTab()
+                    .background { AppBackground() }
+            }
+            Tab("Trackpad", systemImage: "hand.point.up.left.fill", value: AppTab.trackpad) {
+                TrackpadTab()
+                    .background { AppBackground() }
+            }
+            Tab("Keyboard", systemImage: "keyboard.fill", value: AppTab.keyboard) {
+                KeyboardTab()
+                    .background { AppBackground() }
+            }
+            Tab("Mac", systemImage: "laptopcomputer", value: AppTab.mac) {
+                MacTab()
+                    .background { AppBackground() }
+            }
+        }
+        .overlay(alignment: .top) { BannerView() }
+        .animation(.spring(duration: 0.35), value: connection.banner)
     }
 }

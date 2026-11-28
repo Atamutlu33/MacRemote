@@ -33,7 +33,19 @@ fi
 
 echo "→ Signing…"
 xattr -cr "$APP_PATH"
-codesign --force --deep --sign - "$APP_PATH"
+# Prefer your Apple Development certificate (from Xcode): with a stable signature macOS keeps
+# the Accessibility permission and the saved unlock password across updates.
+IDENTITY_LINE="$(security find-identity -v -p codesigning 2>/dev/null | grep "Apple Development" | head -1 || true)"
+IDENTITY="$(echo "$IDENTITY_LINE" | awk '{print $2}')"
+if [ -n "$IDENTITY" ]; then
+  echo "  using $(echo "$IDENTITY_LINE" | cut -d'"' -f2)"
+  codesign --force --deep --sign "$IDENTITY" "$APP_PATH"
+  STABLE_SIGNATURE=1
+else
+  echo "  no Apple Development certificate found – using an ad-hoc signature"
+  codesign --force --deep --sign - "$APP_PATH"
+  STABLE_SIGNATURE=0
+fi
 
 echo "→ Stopping the running copy (if any)…"
 osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
@@ -44,9 +56,11 @@ echo "→ Installing to /Applications…"
 rm -rf "/Applications/$APP_NAME.app"
 cp -R "$APP_PATH" "/Applications/"
 
-# A new build has a new signature, so macOS treats it as a new app.
-# Clear the old Accessibility entry so the permission can be granted cleanly again.
-tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
+# An ad-hoc build gets a new signature every time, so macOS treats it as a new app.
+# Clear the stale Accessibility entry so the permission can be granted cleanly again.
+if [ "$STABLE_SIGNATURE" = "0" ]; then
+  tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
+fi
 
 echo "→ Opening…"
 open "/Applications/$APP_NAME.app"

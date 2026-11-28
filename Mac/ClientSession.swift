@@ -11,6 +11,7 @@ final class ClientSession {
     private(set) var isAuthenticated = false
     private(set) var clientID: String?
     private(set) var clientName: String?
+    private var unlockNonce: (value: Data, created: Date)?
 
     init(link: FramedConnection, server: RemoteServer) {
         self.link = link
@@ -44,6 +45,19 @@ final class ClientSession {
 
     func close() {
         link.close()
+    }
+
+    /// One-time challenge for Face ID unlock, valid for 30 seconds.
+    func makeUnlockNonce() -> Data {
+        let nonce = Crypto.randomData()
+        unlockNonce = (nonce, Date())
+        return nonce
+    }
+
+    func takeUnlockNonce() -> Data? {
+        defer { unlockNonce = nil }
+        guard let pending = unlockNonce, Date().timeIntervalSince(pending.created) < 30 else { return nil }
+        return pending.value
     }
 
     // MARK: - Private

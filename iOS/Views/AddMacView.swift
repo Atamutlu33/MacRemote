@@ -25,6 +25,8 @@ struct AddMacView: View {
                     Text("Use your Mac's Tailscale name or 100.x.x.x address – the MacRemote menu on your Mac shows it. Tailscale must be running on both devices.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationTitle("Add Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -13,8 +13,12 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var lastError: String?
     @Published private(set) var addresses: [String] = []
 
+    @Published private(set) var unlockPasswordSaved = false
+
     let store = PairingStore()
     let system = SystemControl()
+    let input = InputControl()
+    let unlocker = UnlockService()
     let macName: String
 
     private let sampler = StatusSampler()
@@ -23,6 +27,7 @@ final class RemoteServer: ObservableObject {
     private var failedPINAttempts = 0
     private var stateTimer: Timer?
     private var restartWork: DispatchWorkItem?
+    private var lastAccessibilityNotice = Date.distantPast
 
     enum PairingCheck {
         case ok(pinKey: SymmetricKey)
@@ -34,6 +39,7 @@ final class RemoteServer: ObservableObject {
         macName = Host.current().localizedName ?? "Mac"
         devices = store.devices
         addresses = NetworkInfo.addresses()
+        unlockPasswordSaved = unlocker.isPasswordSaved
         _ = sampler.cpuUsage() // prime the CPU delta
     }
 
@@ -113,7 +119,7 @@ final class RemoteServer: ObservableObject {
     func sessionAuthenticated(_ session: ClientSession) {
         devices = store.devices
         updateConnected()
-        session.send(.state(currentState()))
+        session.send(.state(state(for: session, base: currentState())))
     }
 
     func verifyPairing(proof: Data, serverNonce: Data, clientNonce: Data) -> PairingCheck {
@@ -133,12 +139,91 @@ final class RemoteServer: ObservableObject {
     }
 
     func handle(_ command: Command, from session: ClientSession) {
-        if let notice = system.perform(command) {
-            session.send(.notice(notice))
+        switch command {
+        case .mouseMove(let dx, let dy):
+            guard requireAccessibility(session) else { return }
+            input.move(dx: dx, dy: dy)
+        case .mouseButton(let button, let isDown):
+            guard requireAccessibility(session) else { return }
+            input.button(button, isDown: isDown)
+        case .click(let button, let count):
+            guard requireAccessibility(session) else { return }
+            input.click(button, count: count)
+        case .scroll(let dx, let dy):
+            guard requireAccessibility(session) else { return }
+            input.scroll(dx: dx, dy: dy)
+        case .gesture(let gesture):
+            guard requireAccessibility(session) else { return }
+            input.perform(gesture)
+        case .typeText(let text):
+            guard requireAccessibility(session) else { return }
+            input.type(text)
+        case .keyStroke(let stroke):
+            guard requireAccessibility(session) else { return }
+            input.keyStroke(stroke)
+
+        case .registerUnlockKey(let key):
+            guard let clientID = session.clientID,
+                  (try? P256.Signing.PublicKey(x963Representation: key)) != nil else { return }
+            store.setUnlockKey(key, for: clientID)
+            devices = store.devices
+            session.send(.notice(.unlockKeyRegistered))
+            broadcastState()
+        case .requestUnlockChallenge:
+            session.send(.unlockChallenge(session.makeUnlockNonce()))
+        case .unlock(let signature):
+            guard let clientID = session.clientID, let key = store.unlockKey(for: clientID) else {
+                session.send(.unlockResult(.badSignature))
+                return
+            }
+            guard let nonce = session.takeUnlockNonce() else {
+                session.send(.unlockResult(.expired))
+                return
+            }
+            guard UnlockService.isValid(signature: signature, nonce: nonce, publicKey: key) else {
+                session.send(.unlockResult(.badSignature))
+                return
+            }
+            unlocker.unlock(input: input) { [weak self, weak session] result in
+                session?.send(.unlockResult(result))
+                self?.broadcastState()
+            }
+
+        default:
+            if let notice = system.perform(command) {
+                session.send(.notice(notice))
+            }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            self?.broadcastState()
+
+        if command.changesState {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                self?.broadcastState()
+            }
         }
+    }
+
+    /// Mouse and keyboard need Accessibility. Tells the iPhone (at most every few seconds) when it's missing.
+    private func requireAccessibility(_ session: ClientSession) -> Bool {
+        if system.isAccessibilityGranted { return true }
+        if Date().timeIntervalSince(lastAccessibilityNotice) > 4 {
+            lastAccessibilityNotice = Date()
+            session.send(.notice(.accessibilityNeeded))
+        }
+        return false
+    }
+
+    // MARK: - Face ID unlock settings
+
+    func saveUnlockPassword(_ password: String) throws {
+        try unlocker.savePassword(password)
+        unlockPasswordSaved = unlocker.isPasswordSaved
+        broadcastState()
+    }
+
+    func deleteUnlockPassword() {
+        unlocker.deletePassword()
+        unlockPasswordSaved = unlocker.isPasswordSaved
+        broadcastState()
     }
 
     // MARK: - Menu actions
@@ -169,9 +254,9 @@ final class RemoteServer: ObservableObject {
     private func broadcastState() {
         let active = sessions.filter(\.isAuthenticated)
         guard !active.isEmpty else { return }
-        let state = currentState()
+        let base = currentState()
         for session in active {
-            session.send(.state(state))
+            session.send(.state(state(for: session, base: base)))
         }
     }
 
@@ -188,8 +273,19 @@ final class RemoteServer: ObservableObject {
             memoryUsed: memory.used,
             memoryTotal: memory.total,
             uptime: ProcessInfo.processInfo.systemUptime,
-            accessibilityGranted: system.isAccessibilityGranted
+            accessibilityGranted: system.isAccessibilityGranted,
+            isLocked: unlocker.isScreenLocked,
+            unlockPasswordSaved: unlocker.isPasswordSaved,
+            unlockKeyRegistered: false
         )
+    }
+
+    private func state(for session: ClientSession, base: MacState) -> MacState {
+        var state = base
+        if let clientID = session.clientID {
+            state.unlockKeyRegistered = store.unlockKey(for: clientID) != nil
+        }
+        return state
     }
 }
 

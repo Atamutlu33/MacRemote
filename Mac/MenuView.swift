@@ -8,6 +8,9 @@ struct MenuView: View {
     @State private var accessibilityGranted = AXIsProcessTrusted()
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @State private var unlockPassword = ""
+    @State private var unlockError: String?
+    @State private var isSavingPassword = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -16,6 +19,7 @@ struct MenuView: View {
             if !accessibilityGranted {
                 accessibilityBox
             }
+            unlockSection
             addressesSection
             devicesSection
             Divider()
@@ -75,7 +79,7 @@ struct MenuView: View {
             Label("Accessibility permission needed", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)
-            Text("Play/pause works by pressing the media key for you. Turn on MacRemoteHelper in System Settings → Privacy & Security → Accessibility.")
+            Text("The trackpad, keyboard and play/pause need this. Turn on MacRemoteHelper in System Settings → Privacy & Security → Accessibility.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -85,6 +89,55 @@ struct MenuView: View {
             }
             .controlSize(.small)
         }
+    }
+
+    private var unlockSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Unlock with Face ID", systemImage: "faceid")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if server.unlockPasswordSaved {
+                HStack {
+                    Label("Password saved", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(.green)
+                        .font(.callout)
+                    Spacer()
+                    Button("Remove") { server.deleteUnlockPassword() }
+                        .controlSize(.small)
+                }
+                Text("On your iPhone, open the Mac tab and turn on Face ID unlock.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Enter your Mac login password once. It stays in this Mac's Keychain and is typed into the lock screen only after Face ID succeeds on your iPhone.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    SecureField("Mac password", text: $unlockPassword)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(savePassword)
+                    Button("Save", action: savePassword)
+                        .disabled(unlockPassword.isEmpty || isSavingPassword)
+                }
+                if let unlockError {
+                    Text(verbatim: unlockError).font(.caption2).foregroundStyle(.red)
+                }
+            }
+        }
+    }
+
+    private func savePassword() {
+        guard !unlockPassword.isEmpty else { return }
+        isSavingPassword = true
+        do {
+            try server.saveUnlockPassword(unlockPassword)
+            unlockError = nil
+        } catch {
+            unlockError = error.localizedDescription
+        }
+        unlockPassword = ""
+        isSavingPassword = false
     }
 
     private var addressesSection: some View {

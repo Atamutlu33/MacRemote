@@ -17,7 +17,11 @@ final class SystemControl {
     func perform(_ command: Command) -> Notice? {
         switch command {
         case .playPause:
-            return playPause()
+            return mediaKey(Self.keyPlay, remoteCommand: 2)
+        case .nextTrack:
+            return mediaKey(Self.keyNext, remoteCommand: 4)
+        case .previousTrack:
+            return mediaKey(Self.keyPrevious, remoteCommand: 5)
         case .setVolume(let value):
             setVolume(value)
         case .changeVolume(let delta):
@@ -46,6 +50,8 @@ final class SystemControl {
             return loginWindowEvent("rsdn") ? .shuttingDown : .actionFailed
         case .refresh:
             break
+        default:
+            break
         }
         return nil
     }
@@ -70,15 +76,17 @@ final class SystemControl {
     // MARK: - Media
 
     private static let keyPlay = 16 // NX_KEYTYPE_PLAY
+    private static let keyNext = 17 // NX_KEYTYPE_NEXT
+    private static let keyPrevious = 18 // NX_KEYTYPE_PREVIOUS
 
-    private func playPause() -> Notice? {
+    private func mediaKey(_ key: Int, remoteCommand: UInt32) -> Notice? {
         if isAccessibilityGranted {
-            postMediaKey(Self.keyPlay)
+            postMediaKey(key)
             return nil
         }
         // Without Accessibility we can't post key events; try MediaRemote as a fallback.
         if let send = mediaRemoteSend {
-            _ = send(2, nil) // kMRTogglePlayPause
+            _ = send(remoteCommand, nil)
         }
         return .accessibilityNeeded
     }

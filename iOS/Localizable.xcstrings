@@ -1,6 +1,56 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "1 finger: move · tap: click · double tap: double click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 parmak: imleç · dokun: tıkla · çift dokun: çift tıkla"
+          }
+        }
+      }
+    },
+    "2 fingers, fast sideways: back / forward": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 parmak, hızlı yana: geri / ileri"
+          }
+        }
+      }
+    },
+    "2 fingers: scroll · tap: right click · pinch: zoom": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 parmak: kaydır · dokun: sağ tık · sıkıştır: yakınlaştır"
+          }
+        }
+      }
+    },
+    "3 fingers: up Mission Control · down App Exposé · sideways Spaces · tap: Look Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 parmak: yukarı Mission Control · aşağı App Exposé · yana masaüstleri · dokun: Sözlükte Bak"
+          }
+        }
+      }
+    },
+    "4 fingers: pinch Launchpad · spread Show Desktop": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 parmak: sıkıştır Launchpad · aç Masaüstünü Göster"
+          }
+        }
+      }
+    },
     "Add Mac": {
       "localizations": {
         "tr": {
@@ -27,6 +77,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adres"
+          }
+        }
+      }
+    },
+    "App Exposé": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Exposé"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri"
           }
         }
       }
@@ -121,6 +191,16 @@
         }
       }
     },
+    "Choose a Mac to control": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrol edilecek Mac'i seç"
+          }
+        }
+      }
+    },
     "Click the MacRemote icon in your Mac's menu bar and enter the 6-digit PIN shown there.": {
       "localizations": {
         "tr": {
@@ -131,12 +211,32 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
     "Connect": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bağlan"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı"
           }
         }
       }
@@ -161,6 +261,46 @@
         }
       }
     },
+    "Connection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyala"
+          }
+        }
+      }
+    },
+    "Cut": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kes"
+          }
+        }
+      }
+    },
+    "Delete →": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağa Sil"
+          }
+        }
+      }
+    },
     "Display Off": {
       "localizations": {
         "tr": {
@@ -177,6 +317,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekran kapatıldı"
+          }
+        }
+      }
+    },
+    "Face ID check failed. Turn Face ID unlock off and on again in the Mac tab.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID doğrulaması başarısız. Mac sekmesinde Face ID kilit açmayı yeniden aç."
+          }
+        }
+      }
+    },
+    "Face ID isn't set up on this iPhone.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone'da Face ID kurulu değil."
+          }
+        }
+      }
+    },
+    "Face ID unlock is ready": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile kilit açma hazır"
+          }
+        }
+      }
+    },
+    "Fast": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı"
+          }
+        }
+      }
+    },
+    "Find": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bul"
           }
         }
       }
@@ -201,12 +391,82 @@
         }
       }
     },
+    "Forget this Mac?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac unutulsun mu?"
+          }
+        }
+      }
+    },
+    "Forward": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İleri"
+          }
+        }
+      }
+    },
+    "Hide gestures": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hareketleri gizle"
+          }
+        }
+      }
+    },
+    "Hide keyboard": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klavyeyi gizle"
+          }
+        }
+      }
+    },
     "It may be asleep, turned off or on another network. Retrying automatically.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Uyuyor, kapalı ya da başka bir ağda olabilir. Otomatik olarak yeniden deneniyor."
+          }
+        }
+      }
+    },
+    "Keyboard": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klavye"
+          }
+        }
+      }
+    },
+    "Launchpad": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launchpad"
+          }
+        }
+      }
+    },
+    "Left Click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sol Tık"
           }
         }
       }
@@ -221,12 +481,42 @@
         }
       }
     },
+    "Lock your Mac, then tap Unlock on the Remote tab. Face ID confirms it's you before the Mac types your password.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'ini kilitle, sonra Kumanda sekmesinde Kilidi Aç'a dokun. Mac parolanı yazmadan önce Face ID senin olduğunu doğrular."
+          }
+        }
+      }
+    },
+    "Look Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözlükte Bak"
+          }
+        }
+      }
+    },
     "Looking for Macs on this Wi-Fi…": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bu Wi-Fi'de Mac aranıyor…"
+          }
+        }
+      }
+    },
+    "Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac"
           }
         }
       }
@@ -247,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac uyku moduna geçiyor"
+          }
+        }
+      }
+    },
+    "Mac is locked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kilitli"
           }
         }
       }
@@ -281,6 +581,16 @@
         }
       }
     },
+    "Mac unlocked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in kilidi açıldı"
+          }
+        }
+      }
+    },
     "Macs": {
       "localizations": {
         "tr": {
@@ -307,6 +617,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bellek"
+          }
+        }
+      }
+    },
+    "Mission Control": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mission Control"
+          }
+        }
+      }
+    },
+    "Mouse, keyboard and play/pause need the Accessibility permission on your Mac (System Settings → Privacy & Security → Accessibility → MacRemoteHelper).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fare, klavye ve oynat/duraklat için Mac'te Erişilebilirlik izni gerekiyor (Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik → MacRemoteHelper)."
           }
         }
       }
@@ -341,6 +671,16 @@
         }
       }
     },
+    "Natural scrolling": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğal kaydırma"
+          }
+        }
+      }
+    },
     "Nearby": {
       "localizations": {
         "tr": {
@@ -351,12 +691,72 @@
         }
       }
     },
+    "New Tab": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Sekme"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki"
+          }
+        }
+      }
+    },
+    "Next Space": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki Masaüstü"
+          }
+        }
+      }
+    },
+    "Next Tab": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki Sekme"
+          }
+        }
+      }
+    },
     "No volume control": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ses kontrolü yok"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı değil"
           }
         }
       }
@@ -401,6 +801,16 @@
         }
       }
     },
+    "On your Mac, open MacRemoteHelper and save your login password under \"Unlock with Face ID\".": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde MacRemoteHelper'ı aç ve \"Face ID ile Kilit Aç\" bölümüne giriş parolanı kaydet."
+          }
+        }
+      }
+    },
     "Open MacRemoteHelper on your Mac and keep both devices on the same Wi-Fi. To control your Mac from anywhere, install Tailscale on both devices and pair once at home.": {
       "localizations": {
         "tr": {
@@ -427,6 +837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eşleştiriliyor…"
+          }
+        }
+      }
+    },
+    "Password saved on the Mac.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola Mac'e kaydedildi."
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapıştır"
           }
         }
       }
@@ -471,6 +901,16 @@
         }
       }
     },
+    "Pointer speed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmleç hızı"
+          }
+        }
+      }
+    },
     "Port": {
       "localizations": {
         "tr": {
@@ -487,6 +927,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güç"
+          }
+        }
+      }
+    },
+    "Prev. Tab": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Sekme"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki"
+          }
+        }
+      }
+    },
+    "Previous Space": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Masaüstü"
+          }
+        }
+      }
+    },
+    "Quit App": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamadan Çık"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazır"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yinele"
+          }
+        }
+      }
+    },
+    "Remote": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kumanda"
           }
         }
       }
@@ -551,12 +1061,82 @@
         }
       }
     },
+    "Right Click": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağ Tık"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Save your password in MacRemoteHelper on the Mac first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Mac'teki MacRemoteHelper'a parolanı kaydet."
+          }
+        }
+      }
+    },
+    "Select All": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü Seç"
+          }
+        }
+      }
+    },
+    "Shortcuts": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayollar"
+          }
+        }
+      }
+    },
+    "Show Desktop": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masaüstünü Göster"
+          }
+        }
+      }
+    },
+    "Show gestures": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hareketleri göster"
+          }
+        }
+      }
+    },
+    "Show keyboard": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klavyeyi göster"
           }
         }
       }
@@ -591,12 +1171,72 @@
         }
       }
     },
+    "Slow": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yavaş"
+          }
+        }
+      }
+    },
+    "Spotlight": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum"
+          }
+        }
+      }
+    },
+    "Switch App": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama Değiştir"
+          }
+        }
+      }
+    },
+    "Switch Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Değiştir"
+          }
+        }
+      }
+    },
     "Tailscale name or IP": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tailscale adı veya IP"
+          }
+        }
+      }
+    },
+    "Tap here and type: every key goes straight to your Mac. Dictation works too.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya dokun ve yaz: her tuş doğrudan Mac'ine gider. Dikte de çalışır."
           }
         }
       }
@@ -611,12 +1251,62 @@
         }
       }
     },
+    "Tap, then touch again and move: drag": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokun, sonra tekrar dokunup kaydır: sürükle"
+          }
+        }
+      }
+    },
     "The Mac couldn't do that. Check the permission prompt on your Mac.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac bunu yapamadı. Mac'teki izin penceresini kontrol et."
+          }
+        }
+      }
+    },
+    "The Mac didn't unlock. Is the saved password still correct?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'in kilidi açılmadı. Kayıtlı parola hâlâ doğru mu?"
+          }
+        }
+      }
+    },
+    "The Mac isn't locked.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kilitli değil."
+          }
+        }
+      }
+    },
+    "Then turn it on here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonra buradan aç."
+          }
+        }
+      }
+    },
+    "This iPhone doesn't support Face ID unlock.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone Face ID ile kilit açmayı desteklemiyor."
           }
         }
       }
@@ -631,12 +1321,122 @@
         }
       }
     },
+    "Trackpad": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad"
+          }
+        }
+      }
+    },
+    "Turn On Face ID Unlock": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile Kilit Açmayı Aç"
+          }
+        }
+      }
+    },
+    "Turn on Accessibility for MacRemoteHelper on your Mac (needed for mouse, keyboard and play/pause).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde MacRemoteHelper için Erişilebilirlik iznini aç (fare, klavye ve oynat/duraklat için gerekli)."
+          }
+        }
+      }
+    },
     "Turn on Accessibility for MacRemoteHelper on your Mac to use play/pause.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Oynat/duraklat için Mac'te MacRemoteHelper'a Erişilebilirlik iznini aç."
+          }
+        }
+      }
+    },
+    "Turn on Face ID unlock in the Mac tab first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Mac sekmesinden Face ID ile kilit açmayı aç."
+          }
+        }
+      }
+    },
+    "Typing to Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'e yazılıyor"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Al"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidi Aç"
+          }
+        }
+      }
+    },
+    "Unlock %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kilidini aç"
+          }
+        }
+      }
+    },
+    "Unlock Now": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Aç"
+          }
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile Kilit Aç"
+          }
+        }
+      }
+    },
+    "Unlocking…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilit açılıyor…"
           }
         }
       }
@@ -691,6 +1491,26 @@
         }
       }
     },
+    "Very fast": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok hızlı"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses"
+          }
+        }
+      }
+    },
     "Volume down": {
       "localizations": {
         "tr": {
@@ -727,6 +1547,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanlış PIN. Mac'in menü çubuğuna bakıp tekrar dene."
+          }
+        }
+      }
+    },
+    "You'll need the PIN to pair again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar eşleştirmek için PIN gerekecek."
+          }
+        }
+      }
+    },
+    "Zoom In": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınlaştır"
+          }
+        }
+      }
+    },
+    "Zoom Out": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzaklaştır"
           }
         }
       }

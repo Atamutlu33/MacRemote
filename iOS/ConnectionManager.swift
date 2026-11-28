@@ -36,6 +36,9 @@ final class ConnectionManager: ObservableObject {
     /// True from the moment a PIN is needed until pairing succeeds or is cancelled.
     @Published private(set) var isPairingFlow = false
     @Published var banner: Banner?
+    @Published private(set) var isUnlocking = false
+    /// Bumped when this iPhone's Face ID key changes, so views refresh.
+    @Published private(set) var faceKeyVersion = 0
 
     let browser = MacBrowser()
 
@@ -70,6 +73,69 @@ final class ConnectionManager: ObservableObject {
     var currentSavedMac: SavedMac? {
         guard case .saved(let id) = target else { return nil }
         return savedMacs.first { $0.id == id }
+    }
+
+    var hasFaceUnlockKey: Bool {
+        _ = faceKeyVersion
+        guard let id = currentSavedMac?.id else { return false }
+        return FaceUnlock.hasKey(for: id)
+    }
+
+    // MARK: - Face ID unlock
+
+    func enableFaceUnlock() {
+        guard phase == .connected, let id = currentSavedMac?.id else { return }
+        do {
+            let publicKey = try FaceUnlock.createKey(for: id)
+            faceKeyVersion += 1
+            send(.registerUnlockKey(publicKey))
+        } catch {
+            banner = Banner(text: error.localizedDescription, isWarning: true)
+        }
+    }
+
+    func unlockMac() {
+        guard phase == .connected, !isUnlocking else { return }
+        guard let id = currentSavedMac?.id, FaceUnlock.hasKey(for: id) else {
+            banner = Banner(text: String(localized: "Turn on Face ID unlock in the Mac tab first."), isWarning: true)
+            return
+        }
+        isUnlocking = true
+        send(.requestUnlockChallenge)
+        // Safety net in case the Mac never answers.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            self?.isUnlocking = false
+        }
+    }
+
+    private func answerUnlockChallenge(_ nonce: Data) {
+        guard isUnlocking, let id = currentSavedMac?.id else { return }
+        let reason = String(localized: "Unlock \(macName ?? "your Mac")")
+        FaceUnlock.sign(nonce: nonce, macID: id, reason: reason) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success(let signature):
+                self.send(.unlock(signature: signature))
+            case .failure:
+                self.isUnlocking = false
+            }
+        }
+    }
+
+    private func show(_ result: UnlockResult) {
+        isUnlocking = false
+        switch result {
+        case .unlocked:
+            banner = Banner(text: String(localized: "Mac unlocked"), isWarning: false)
+        case .notLocked:
+            banner = Banner(text: String(localized: "The Mac isn't locked."), isWarning: false)
+        case .noPassword:
+            banner = Banner(text: String(localized: "Save your password in MacRemoteHelper on the Mac first."), isWarning: true)
+        case .badSignature, .expired:
+            banner = Banner(text: String(localized: "Face ID check failed. Turn Face ID unlock off and on again in the Mac tab."), isWarning: true)
+        case .failed:
+            banner = Banner(text: String(localized: "The Mac didn't unlock. Is the saved password still correct?"), isWarning: true)
+        }
     }
 
     // MARK: - Lifecycle
@@ -149,6 +215,7 @@ final class ConnectionManager: ObservableObject {
 
     func forget(_ mac: SavedMac) {
         Keychain.delete(Keychain.tokenAccount(mac.id))
+        FaceUnlock.removeKey(for: mac.id)
         savedMacs.removeAll { $0.id == mac.id }
         MacStore.save(savedMacs)
         if case .saved(let id) = target, id == mac.id {
@@ -301,6 +368,7 @@ final class ConnectionManager: ObservableObject {
     private func linkClosed() {
         link = nil
         hello = nil
+        isUnlocking = false
         guard target != nil else {
             phase = .idle
             return
@@ -344,6 +412,10 @@ final class ConnectionManager: ObservableObject {
                 macName = newState.name
             case .notice(let notice):
                 show(notice)
+            case .unlockChallenge(let nonce):
+                answerUnlockChallenge(nonce)
+            case .unlockResult(let result):
+                show(result)
             }
             return
         }
@@ -475,7 +547,7 @@ final class ConnectionManager: ObservableObject {
         case .shuttingDown:
             text = String(localized: "Mac is shutting down")
         case .accessibilityNeeded:
-            text = String(localized: "Turn on Accessibility for MacRemoteHelper on your Mac to use play/pause.")
+            text = String(localized: "Turn on Accessibility for MacRemoteHelper on your Mac (needed for mouse, keyboard and play/pause).")
             isWarning = true
         case .brightnessUnavailable:
             text = String(localized: "Brightness works only on the built-in display.")
@@ -483,6 +555,8 @@ final class ConnectionManager: ObservableObject {
         case .actionFailed:
             text = String(localized: "The Mac couldn't do that. Check the permission prompt on your Mac.")
             isWarning = true
+        case .unlockKeyRegistered:
+            text = String(localized: "Face ID unlock is ready")
         }
         banner = Banner(text: text, isWarning: isWarning)
     }

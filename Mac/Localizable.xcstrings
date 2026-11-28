@@ -51,6 +51,36 @@
         }
       }
     },
+    "Enter your Mac login password once. It stays in this Mac's Keychain and is typed into the lock screen only after Face ID succeeds on your iPhone.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac giriş parolanı bir kez gir. Bu Mac'in Anahtar Zinciri'nde kalır ve yalnızca iPhone'unda Face ID başarılı olunca kilit ekranına yazılır."
+          }
+        }
+      }
+    },
+    "Keychain error %lld.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anahtar Zinciri hatası %lld."
+          }
+        }
+      }
+    },
+    "Mac password": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac parolası"
+          }
+        }
+      }
+    },
     "New PIN": {
       "localizations": {
         "tr": {
@@ -77,6 +107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz yok"
+          }
+        }
+      }
+    },
+    "On your iPhone, open the Mac tab and turn on Face ID unlock.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone'unda Mac sekmesini aç ve Face ID ile kilit açmayı etkinleştir."
           }
         }
       }
@@ -121,12 +161,12 @@
         }
       }
     },
-    "Play/pause works by pressing the media key for you. Turn on MacRemoteHelper in System Settings → Privacy & Security → Accessibility.": {
+    "Password saved": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oynat/duraklat, medya tuşuna senin yerine basarak çalışır. Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te MacRemoteHelper'ı aç."
+            "value": "Parola kaydedildi"
           }
         }
       }
@@ -161,6 +201,16 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
     "Starting…": {
       "localizations": {
         "tr": {
@@ -177,6 +227,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tailscale – uzaktan kullanım"
+          }
+        }
+      }
+    },
+    "That isn't your Mac login password.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, Mac giriş parolan değil."
+          }
+        }
+      }
+    },
+    "The trackpad, keyboard and play/pause need this. Turn on MacRemoteHelper in System Settings → Privacy & Security → Accessibility.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad, klavye ve oynat/duraklat için gerekli. Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik'te MacRemoteHelper'ı aç."
+          }
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile Kilit Aç"
           }
         }
       }

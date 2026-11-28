@@ -3,7 +3,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEAM = sys.argv[1] if len(sys.argv) > 1 else ""
+TEAM = sys.argv[1] if len(sys.argv) > 1 else "RHR72XAAVL"
 
 def oid(n):
     return f"AB{n:022X}"
@@ -79,11 +79,12 @@ IOS = {
     "INFOPLIST_FILE": "Config/iOS-Info.plist",
     "INFOPLIST_KEY_CFBundleDisplayName": "MacRemote",
     "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
+    "INFOPLIST_KEY_NSFaceIDUsageDescription": "MacRemote uses Face ID to confirm it's you before unlocking your Mac.",
     "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
     "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
     "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
     "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait",
-    "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
+    "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
     "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
     "MARKETING_VERSION": "1.0",
     "PRODUCT_BUNDLE_IDENTIFIER": "com.atamutlu.MacRemote",

@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .frame(maxHeight: .infinity, alignment: .top)
             let view = NSHostingView(rootView: content)
             view.sizingOptions = []
-            let size = NSSize(width: 320, height: max(view.fittingSize.height, 560))
+            let size = NSSize(width: 320, height: max(view.fittingSize.height, 680))
             let window = NSWindow(
                 contentRect: NSRect(origin: .zero, size: size),
                 styleMask: [.titled, .closable, .miniaturizable],

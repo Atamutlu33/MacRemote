@@ -2,7 +2,7 @@ import Foundation
 
 /// Constants shared by the iPhone app and the Mac helper.
 enum RemoteProtocol {
-    static let version = 1
+    static let version = 2
     static let serviceType = "_macremote._tcp"
     static let defaultPort: UInt16 = 52525
     static let maxFrameSize = 1_048_576
@@ -51,7 +51,10 @@ struct AuthResponse: Codable {
 // MARK: - Session messages (AES-GCM encrypted)
 
 enum Command: Codable, Equatable {
+    // Media & system
     case playPause
+    case nextTrack
+    case previousTrack
     case setVolume(Int)
     case changeVolume(Int)
     case toggleMute
@@ -63,6 +66,100 @@ enum Command: Codable, Equatable {
     case restart
     case shutDown
     case refresh
+
+    // Trackpad
+    case mouseMove(dx: Double, dy: Double)
+    case mouseButton(MouseButton, isDown: Bool)
+    case click(MouseButton, count: Int)
+    case scroll(dx: Double, dy: Double)
+    case gesture(TrackpadGesture)
+
+    // Keyboard
+    case typeText(String)
+    case keyStroke(KeyStroke)
+
+    // Face ID unlock
+    case registerUnlockKey(Data)
+    case requestUnlockChallenge
+    case unlock(signature: Data)
+
+    /// Input commands are frequent and don't change what the status panel shows.
+    var changesState: Bool {
+        switch self {
+        case .mouseMove, .mouseButton, .click, .scroll, .gesture, .typeText, .keyStroke,
+             .requestUnlockChallenge, .unlock, .playPause, .nextTrack, .previousTrack:
+            return false
+        default:
+            return true
+        }
+    }
+}
+
+enum MouseButton: String, Codable {
+    case left
+    case right
+}
+
+enum TrackpadGesture: String, Codable {
+    case missionControl
+    case appExpose
+    case spaceLeft
+    case spaceRight
+    case showDesktop
+    case launchpad
+    case back
+    case forward
+    case zoomIn
+    case zoomOut
+    case lookUp
+}
+
+enum KeyModifier: String, Codable, CaseIterable {
+    case command
+    case option
+    case control
+    case shift
+}
+
+enum SpecialKey: String, Codable {
+    case returnKey
+    case tab
+    case space
+    case delete
+    case forwardDelete
+    case escape
+    case left
+    case right
+    case up
+    case down
+    case home
+    case end
+    case pageUp
+    case pageDown
+}
+
+struct KeyStroke: Codable, Equatable {
+    /// A single character ("c", "1", "[") or nil when `special` is used.
+    var character: String?
+    var special: SpecialKey?
+    var modifiers: [KeyModifier]
+
+    static func char(_ c: String, _ modifiers: [KeyModifier] = []) -> KeyStroke {
+        KeyStroke(character: c, special: nil, modifiers: modifiers)
+    }
+
+    static func key(_ k: SpecialKey, _ modifiers: [KeyModifier] = []) -> KeyStroke {
+        KeyStroke(character: nil, special: k, modifiers: modifiers)
+    }
+}
+
+enum UnlockResult: String, Codable {
+    case unlocked
+    case notLocked
+    case noPassword
+    case badSignature
+    case expired
+    case failed
 }
 
 struct BatteryInfo: Codable, Equatable {
@@ -86,6 +183,11 @@ struct MacState: Codable, Equatable {
     var memoryTotal: UInt64
     var uptime: TimeInterval
     var accessibilityGranted: Bool
+    var isLocked: Bool
+    /// The Mac has the login password saved for Face ID unlock.
+    var unlockPasswordSaved: Bool
+    /// This iPhone's Face ID key is registered on the Mac.
+    var unlockKeyRegistered: Bool
 }
 
 enum Notice: String, Codable {
@@ -97,6 +199,7 @@ enum Notice: String, Codable {
     case accessibilityNeeded
     case brightnessUnavailable
     case actionFailed
+    case unlockKeyRegistered
 }
 
 enum ClientMessage: Codable {
@@ -106,6 +209,15 @@ enum ClientMessage: Codable {
 enum ServerMessage: Codable {
     case state(MacState)
     case notice(Notice)
+    case unlockChallenge(Data)
+    case unlockResult(UnlockResult)
+}
+
+enum UnlockMessage {
+    /// Bytes the iPhone signs with its Face ID protected key.
+    static func payload(nonce: Data) -> Data {
+        Data("MacRemote-unlock-v1".utf8) + nonce
+    }
 }
 
 // MARK: - JSON
