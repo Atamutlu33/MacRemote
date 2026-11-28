@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MacRemote needs this to restart or shut down your Mac when you ask from your iPhone.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>MacRemote lets your iPhone find this Mac on the local network.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_macremote._tcp</string>
+	</array>
+</dict>
+</plist>

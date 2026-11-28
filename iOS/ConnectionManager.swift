@@ -1,0 +1,489 @@
+import Foundation
+import Network
+import Combine
+import CryptoKit
+
+/// Finds, pairs with and talks to the Mac. All work happens on the main queue.
+final class ConnectionManager: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        case connecting
+        case needsPIN
+        case pairing
+        case connected
+        case unreachable
+    }
+
+    enum Target: Equatable {
+        case saved(String)
+        case discovered(MacBrowser.Found)
+        case manual(host: String, port: UInt16)
+    }
+
+    struct Banner: Identifiable, Equatable {
+        let id = UUID()
+        let text: String
+        let isWarning: Bool
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var target: Target?
+    @Published private(set) var state: MacState?
+    @Published private(set) var savedMacs: [SavedMac] = MacStore.load()
+    @Published private(set) var macName: String?
+    @Published private(set) var isRemote = false
+    @Published private(set) var pinError: String?
+    /// True from the moment a PIN is needed until pairing succeeds or is cancelled.
+    @Published private(set) var isPairingFlow = false
+    @Published var banner: Banner?
+
+    let browser = MacBrowser()
+
+    private static let deviceName = "iPhone"
+
+    private var link: FramedConnection?
+    private var hello: Hello?
+    private var clientNonce = Data()
+    private var pendingToken: Data?
+    private var pendingPINKey: SymmetricKey?
+    private var connectingManualHost: String?
+    private var reconnectWork: DispatchWorkItem?
+    private var retryCount = 0
+    private var isActive = false
+    private var lastThrottledSend = Date.distantPast
+    private var throttledWork: DispatchWorkItem?
+    private var cancellables: Set<AnyCancellable> = []
+
+    init() {
+        browser.$found
+            .sink { [weak self] found in
+                DispatchQueue.main.async { self?.browserChanged(found) }
+            }
+            .store(in: &cancellables)
+
+        if let last = MacStore.lastMacID, let mac = savedMacs.first(where: { $0.id == last }) {
+            target = .saved(last)
+            macName = mac.name
+        }
+    }
+
+    var currentSavedMac: SavedMac? {
+        guard case .saved(let id) = target else { return nil }
+        return savedMacs.first { $0.id == id }
+    }
+
+    // MARK: - Lifecycle
+
+    func setActive(_ active: Bool) {
+        guard active != isActive else { return }
+        isActive = active
+        if active {
+            browser.start()
+            retryCount = 0
+            if link == nil, target != nil {
+                connectTarget(waitForBonjour: true)
+            }
+        } else {
+            reconnectWork?.cancel()
+            closeLink()
+            browser.stop()
+            if target != nil {
+                phase = isPairingFlow ? .connecting : .unreachable
+            }
+        }
+    }
+
+    // MARK: - Choosing a Mac
+
+    func select(_ mac: SavedMac) {
+        target = .saved(mac.id)
+        macName = mac.name
+        state = nil
+        retryCount = 0
+        connectTarget(waitForBonjour: false)
+    }
+
+    func select(_ found: MacBrowser.Found) {
+        if let id = found.serverID, savedMacs.contains(where: { $0.id == id }) {
+            target = .saved(id)
+        } else {
+            target = .discovered(found)
+        }
+        macName = found.name
+        state = nil
+        retryCount = 0
+        connectTarget(waitForBonjour: false)
+    }
+
+    func connectManually(host: String, port: UInt16) {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        target = .manual(host: trimmed, port: port)
+        macName = trimmed
+        state = nil
+        retryCount = 0
+        connectTarget(waitForBonjour: false)
+    }
+
+    func retry() {
+        retryCount = 0
+        connectTarget(waitForBonjour: false)
+    }
+
+    /// Back to the Mac list.
+    func disconnect() {
+        reconnectWork?.cancel()
+        target = nil
+        closeLink()
+        phase = .idle
+        state = nil
+        pinError = nil
+        isPairingFlow = false
+        macName = nil
+        MacStore.lastMacID = nil
+    }
+
+    func cancelPairing() {
+        disconnect()
+    }
+
+    func forget(_ mac: SavedMac) {
+        Keychain.delete(Keychain.tokenAccount(mac.id))
+        savedMacs.removeAll { $0.id == mac.id }
+        MacStore.save(savedMacs)
+        if case .saved(let id) = target, id == mac.id {
+            disconnect()
+        }
+    }
+
+    func setManualHost(_ host: String) {
+        guard case .saved(let id) = target, let index = savedMacs.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        savedMacs[index].manualHost = trimmed.isEmpty ? nil : trimmed
+        MacStore.save(savedMacs)
+    }
+
+    // MARK: - Pairing
+
+    func submitPIN(_ pin: String) {
+        guard let hello, let link, phase == .needsPIN else { return }
+        let key = Crypto.key(fromPIN: pin)
+        clientNonce = Crypto.randomData()
+        pendingPINKey = key
+        pendingToken = nil
+        pinError = nil
+        phase = .pairing
+        let request = AuthRequest(
+            mode: .pair,
+            clientID: ClientIdentity.id,
+            clientName: Self.deviceName,
+            nonce: clientNonce,
+            proof: Crypto.proof(key: key, serverNonce: hello.nonce, clientNonce: clientNonce)
+        )
+        link.send(request, encrypted: false)
+    }
+
+    // MARK: - Commands
+
+    func send(_ command: Command) {
+        guard phase == .connected, let link else { return }
+        link.send(ClientMessage.command(command))
+        applyOptimistic(command)
+    }
+
+    /// For sliders: at most ~12 messages per second, and the last value always goes out.
+    func sendThrottled(_ command: Command) {
+        throttledWork?.cancel()
+        let interval = 0.08
+        let elapsed = Date().timeIntervalSince(lastThrottledSend)
+        if elapsed >= interval {
+            lastThrottledSend = Date()
+            send(command)
+        } else {
+            let work = DispatchWorkItem { [weak self] in
+                self?.lastThrottledSend = Date()
+                self?.send(command)
+            }
+            throttledWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + (interval - elapsed), execute: work)
+        }
+    }
+
+    private func applyOptimistic(_ command: Command) {
+        guard var updated = state else { return }
+        switch command {
+        case .setVolume(let value):
+            updated.volume = min(max(value, 0), 100)
+            if value > 0 { updated.muted = false }
+        case .toggleMute:
+            updated.muted.toggle()
+        case .setBrightness(let value):
+            if updated.brightness != nil { updated.brightness = min(max(value, 0), 1) }
+        default:
+            return
+        }
+        state = updated
+    }
+
+    // MARK: - Connecting
+
+    private func connectTarget(waitForBonjour: Bool) {
+        guard isActive, let target else { return }
+        reconnectWork?.cancel()
+        connectingManualHost = nil
+
+        switch target {
+        case .saved(let id):
+            guard let mac = savedMacs.first(where: { $0.id == id }) else {
+                disconnect()
+                return
+            }
+            macName = mac.name
+            if let endpoint = browser.endpoint(for: id) {
+                open(endpoint, remote: false)
+            } else if waitForBonjour {
+                // Bonjour results take a moment after launch; give the local network a chance first.
+                phase = .connecting
+                schedule(after: 1.5) { [weak self] in self?.connectTarget(waitForBonjour: false) }
+            } else if let host = mac.remoteHost, let port = NWEndpoint.Port(rawValue: mac.port) {
+                open(.hostPort(host: NWEndpoint.Host(host), port: port), remote: true)
+            } else {
+                phase = .unreachable
+                scheduleReconnect()
+            }
+
+        case .discovered(let found):
+            open(found.endpoint, remote: false)
+
+        case .manual(let host, let port):
+            guard let port = NWEndpoint.Port(rawValue: port) else { return }
+            connectingManualHost = host
+            open(.hostPort(host: NWEndpoint.Host(host), port: port), remote: true)
+        }
+    }
+
+    private func open(_ endpoint: NWEndpoint, remote: Bool) {
+        closeLink()
+        if phase != .needsPIN && phase != .pairing {
+            phase = .connecting
+        }
+        isRemote = remote
+
+        let tcp = NWProtocolTCP.Options()
+        tcp.connectionTimeout = 6
+        tcp.enableKeepalive = true
+        tcp.keepaliveIdle = 10
+        tcp.noDelay = true
+        let parameters = NWParameters(tls: nil, tcp: tcp)
+
+        let link = FramedConnection(NWConnection(to: endpoint, using: parameters))
+        link.onFrame = { [weak self, weak link] data in
+            guard let self, let link, link === self.link else { return }
+            self.handle(data)
+        }
+        link.onClose = { [weak self, weak link] _ in
+            guard let self, let link, link === self.link else { return }
+            self.linkClosed()
+        }
+        self.link = link
+        link.start()
+    }
+
+    private func closeLink() {
+        let old = link
+        link = nil
+        hello = nil
+        pendingToken = nil
+        pendingPINKey = nil
+        old?.close()
+    }
+
+    private func linkClosed() {
+        link = nil
+        hello = nil
+        guard target != nil else {
+            phase = .idle
+            return
+        }
+        phase = isPairingFlow ? .connecting : .unreachable
+        scheduleReconnect()
+    }
+
+    private func scheduleReconnect() {
+        guard isActive, target != nil else { return }
+        let delay = min(pow(2.0, Double(retryCount)), 8)
+        retryCount += 1
+        schedule(after: delay) { [weak self] in self?.connectTarget(waitForBonjour: false) }
+    }
+
+    private func schedule(after delay: TimeInterval, _ block: @escaping () -> Void) {
+        reconnectWork?.cancel()
+        let work = DispatchWorkItem(block: block)
+        reconnectWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func browserChanged(_ found: [MacBrowser.Found]) {
+        // The saved Mac just showed up on the local network: connect right away.
+        guard isActive, link == nil, case .saved(let id) = target,
+              found.contains(where: { $0.serverID == id }) else { return }
+        retryCount = 0
+        connectTarget(waitForBonjour: false)
+    }
+
+    // MARK: - Incoming
+
+    private func handle(_ data: Data) {
+        guard let link else { return }
+
+        if phase == .connected {
+            guard let message = try? Wire.decode(ServerMessage.self, from: data) else { return }
+            switch message {
+            case .state(let newState):
+                state = newState
+                macName = newState.name
+            case .notice(let notice):
+                show(notice)
+            }
+            return
+        }
+
+        if hello == nil {
+            guard let received = try? Wire.decode(Hello.self, from: data) else {
+                link.close()
+                return
+            }
+            guard received.version == RemoteProtocol.version else {
+                banner = Banner(text: String(localized: "Please update the app on both devices."), isWarning: true)
+                disconnect()
+                return
+            }
+            hello = received
+            macName = received.name
+            if let token = Keychain.get(Keychain.tokenAccount(received.serverID)) {
+                sendAuth(token)
+            } else {
+                phase = .needsPIN
+                isPairingFlow = true
+            }
+            return
+        }
+
+        guard let response = try? Wire.decode(AuthResponse.self, from: data) else {
+            link.close()
+            return
+        }
+        if response.ok {
+            completeAuth(response)
+        } else {
+            authFailed(response.failure)
+        }
+    }
+
+    private func sendAuth(_ token: Data) {
+        guard let hello, let link else { return }
+        clientNonce = Crypto.randomData()
+        pendingToken = token
+        pendingPINKey = nil
+        let request = AuthRequest(
+            mode: .auth,
+            clientID: ClientIdentity.id,
+            clientName: Self.deviceName,
+            nonce: clientNonce,
+            proof: Crypto.proof(key: Crypto.key(fromToken: token), serverNonce: hello.nonce, clientNonce: clientNonce)
+        )
+        link.send(request, encrypted: false)
+    }
+
+    private func authFailed(_ failure: AuthFailure?) {
+        switch failure {
+        case .unknownDevice?:
+            // The Mac forgot this iPhone (or it's a different Mac): pair again.
+            if let hello { Keychain.delete(Keychain.tokenAccount(hello.serverID)) }
+            pendingToken = nil
+            phase = .needsPIN
+            isPairingFlow = true
+        case .wrongPIN?:
+            pinError = String(localized: "Wrong PIN. Check the Mac's menu bar and try again.")
+            phase = .needsPIN
+        case .tooManyAttempts?:
+            pinError = String(localized: "Too many wrong tries. The Mac created a new PIN.")
+            phase = .needsPIN
+        default:
+            link?.close()
+        }
+    }
+
+    private func completeAuth(_ response: AuthResponse) {
+        guard let hello, let link else { return }
+        var token = pendingToken
+        if let sealed = response.sealedToken, let pinKey = pendingPINKey {
+            let wrapKey = Crypto.derive(pinKey, serverNonce: hello.nonce, clientNonce: clientNonce, purpose: "pair")
+            guard let opened = try? Crypto.open(sealed, key: wrapKey) else {
+                link.close()
+                return
+            }
+            token = opened
+            Keychain.set(opened, for: Keychain.tokenAccount(hello.serverID))
+        }
+        guard let token else {
+            link.close()
+            return
+        }
+
+        link.sessionKey = Crypto.derive(Crypto.key(fromToken: token), serverNonce: hello.nonce, clientNonce: clientNonce, purpose: "session")
+        pendingToken = nil
+        pendingPINKey = nil
+        pinError = nil
+        isPairingFlow = false
+        remember(hello)
+        target = .saved(hello.serverID)
+        MacStore.lastMacID = hello.serverID
+        retryCount = 0
+        phase = .connected
+    }
+
+    private func remember(_ hello: Hello) {
+        var mac = savedMacs.first { $0.id == hello.serverID } ?? SavedMac(id: hello.serverID, name: hello.name)
+        mac.name = hello.name
+        if let tailscale = hello.addresses.first(where: isTailscaleAddress) {
+            mac.tailscaleHost = tailscale
+        }
+        if let manual = connectingManualHost {
+            mac.manualHost = manual
+        }
+        if let index = savedMacs.firstIndex(where: { $0.id == mac.id }) {
+            savedMacs[index] = mac
+        } else {
+            savedMacs.append(mac)
+        }
+        MacStore.save(savedMacs)
+    }
+
+    private func show(_ notice: Notice) {
+        let text: String
+        var isWarning = false
+        switch notice {
+        case .goingToSleep:
+            text = String(localized: "Mac is going to sleep")
+        case .displayOff:
+            text = String(localized: "Display turned off")
+        case .lockingScreen:
+            text = String(localized: "Mac locked")
+        case .restarting:
+            text = String(localized: "Mac is restarting")
+        case .shuttingDown:
+            text = String(localized: "Mac is shutting down")
+        case .accessibilityNeeded:
+            text = String(localized: "Turn on Accessibility for MacRemoteHelper on your Mac to use play/pause.")
+            isWarning = true
+        case .brightnessUnavailable:
+            text = String(localized: "Brightness works only on the built-in display.")
+            isWarning = true
+        case .actionFailed:
+            text = String(localized: "The Mac couldn't do that. Check the permission prompt on your Mac.")
+            isWarning = true
+        }
+        banner = Banner(text: text, isWarning: isWarning)
+    }
+}

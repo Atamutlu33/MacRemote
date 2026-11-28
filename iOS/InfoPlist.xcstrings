@@ -1,0 +1,24 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Privacy - usage description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote finds and controls your Mac on the local network."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote, yerel ağdaki Mac'ini bulup kontrol etmek için bunu kullanır."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

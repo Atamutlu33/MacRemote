@@ -1,0 +1,736 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Add Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Ekle"
+          }
+        }
+      }
+    },
+    "Add Mac manually": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'i elle ekle"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pil"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklık"
+          }
+        }
+      }
+    },
+    "Brightness down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklığı azalt"
+          }
+        }
+      }
+    },
+    "Brightness up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklığı artır"
+          }
+        }
+      }
+    },
+    "Brightness works only on the built-in display.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parlaklık yalnızca dahili ekranda çalışır."
+          }
+        }
+      }
+    },
+    "CPU": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU"
+          }
+        }
+      }
+    },
+    "Can't reach the Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'e ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şarj oluyor"
+          }
+        }
+      }
+    },
+    "Click the MacRemote icon in your Mac's menu bar and enter the 6-digit PIN shown there.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin menü çubuğundaki MacRemote simgesine tıkla ve orada görünen 6 haneli PIN'i gir."
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlan"
+          }
+        }
+      }
+    },
+    "Connected remotely": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzaktan bağlı"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlanıyor…"
+          }
+        }
+      }
+    },
+    "Display Off": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekranı Kapat"
+          }
+        }
+      }
+    },
+    "Display turned off": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran kapatıldı"
+          }
+        }
+      }
+    },
+    "Forget": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unut"
+          }
+        }
+      }
+    },
+    "Forget this Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac'i unut"
+          }
+        }
+      }
+    },
+    "It may be asleep, turned off or on another network. Retrying automatically.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyuyor, kapalı ya da başka bir ağda olabilir. Otomatik olarak yeniden deneniyor."
+          }
+        }
+      }
+    },
+    "Lock": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitle"
+          }
+        }
+      }
+    },
+    "Looking for Macs on this Wi-Fi…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Wi-Fi'de Mac aranıyor…"
+          }
+        }
+      }
+    },
+    "Mac Status": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Durumu"
+          }
+        }
+      }
+    },
+    "Mac is going to sleep": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac uyku moduna geçiyor"
+          }
+        }
+      }
+    },
+    "Mac is restarting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac yeniden başlatılıyor"
+          }
+        }
+      }
+    },
+    "Mac is shutting down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kapatılıyor"
+          }
+        }
+      }
+    },
+    "Mac locked": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kilitlendi"
+          }
+        }
+      }
+    },
+    "Macs": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'ler"
+          }
+        }
+      }
+    },
+    "Media": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medya"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bellek"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessize Al"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz"
+          }
+        }
+      }
+    },
+    "My Macs": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'lerim"
+          }
+        }
+      }
+    },
+    "Nearby": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakındakiler"
+          }
+        }
+      }
+    },
+    "No volume control": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses kontrolü yok"
+          }
+        }
+      }
+    },
+    "Not nearby": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakında değil"
+          }
+        }
+      }
+    },
+    "On battery": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilde"
+          }
+        }
+      }
+    },
+    "On battery · %@ left": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilde · %@ kaldı"
+          }
+        }
+      }
+    },
+    "On this Wi-Fi": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Wi-Fi'de"
+          }
+        }
+      }
+    },
+    "Open MacRemoteHelper on your Mac and keep both devices on the same Wi-Fi. To control your Mac from anywhere, install Tailscale on both devices and pair once at home.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inde MacRemoteHelper'ı aç ve iki cihazı aynı Wi-Fi'de tut. Mac'ini her yerden kontrol etmek için iki cihaza da Tailscale kur ve bir kere evde eşleştir."
+          }
+        }
+      }
+    },
+    "Pair with %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ile eşleştir"
+          }
+        }
+      }
+    },
+    "Pairing…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleştiriliyor…"
+          }
+        }
+      }
+    },
+    "Play / Pause": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat / Duraklat"
+          }
+        }
+      }
+    },
+    "Play/pause needs the Accessibility permission on your Mac. Click the MacRemote icon in the menu bar and choose Open Settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat/duraklat için Mac'te Erişilebilirlik izni gerekiyor. Menü çubuğundaki MacRemote simgesine tıkla ve Ayarları Aç'ı seç."
+          }
+        }
+      }
+    },
+    "Please update the app on both devices.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lütfen uygulamayı iki cihazda da güncelle."
+          }
+        }
+      }
+    },
+    "Plugged in": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prize takılı"
+          }
+        }
+      }
+    },
+    "Port": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        }
+      }
+    },
+    "Power": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güç"
+          }
+        }
+      }
+    },
+    "Remote address": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzak adres"
+          }
+        }
+      }
+    },
+    "Remote address…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzak adres…"
+          }
+        }
+      }
+    },
+    "Remote via Tailscale": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale ile uzaktan"
+          }
+        }
+      }
+    },
+    "Restart": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Başlat"
+          }
+        }
+      }
+    },
+    "Restart the Mac?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac yeniden başlatılsın mı?"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar Dene"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Shut Down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Shut down the Mac?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kapatılsın mı?"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyut"
+          }
+        }
+      }
+    },
+    "Tailscale name or IP": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale adı veya IP"
+          }
+        }
+      }
+    },
+    "Tap to pair": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleştirmek için dokun"
+          }
+        }
+      }
+    },
+    "The Mac couldn't do that. Check the permission prompt on your Mac.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac bunu yapamadı. Mac'teki izin penceresini kontrol et."
+          }
+        }
+      }
+    },
+    "Too many wrong tries. The Mac created a new PIN.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok fazla hatalı deneme. Mac yeni bir PIN oluşturdu."
+          }
+        }
+      }
+    },
+    "Turn on Accessibility for MacRemoteHelper on your Mac to use play/pause.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat/duraklat için Mac'te MacRemoteHelper'a Erişilebilirlik iznini aç."
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi Aç"
+          }
+        }
+      }
+    },
+    "Unsaved work on the Mac may be lost.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te kaydedilmemiş işler kaybolabilir."
+          }
+        }
+      }
+    },
+    "Uptime": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık kalma süresi"
+          }
+        }
+      }
+    },
+    "Use your Mac's Tailscale name or 100.x.x.x address – the MacRemote menu on your Mac shows it. Tailscale must be running on both devices.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin Tailscale adını veya 100.x.x.x adresini yaz; Mac'teki MacRemote menüsünde görünür. Tailscale iki cihazda da açık olmalı."
+          }
+        }
+      }
+    },
+    "Used when the Mac isn't on the same Wi-Fi. Leave empty to use the Tailscale address the Mac reports automatically.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac aynı Wi-Fi'de değilken kullanılır. Mac'in otomatik bildirdiği Tailscale adresini kullanmak için boş bırak."
+          }
+        }
+      }
+    },
+    "Volume down": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi kıs"
+          }
+        }
+      }
+    },
+    "Volume up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesi aç"
+          }
+        }
+      }
+    },
+    "Waiting for the Mac…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac bekleniyor…"
+          }
+        }
+      }
+    },
+    "Wrong PIN. Check the Mac's menu bar and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanlış PIN. Mac'in menü çubuğuna bakıp tekrar dene."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

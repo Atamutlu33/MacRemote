@@ -1,0 +1,131 @@
+import Foundation
+import CryptoKit
+
+/// One connected iPhone: runs the handshake, then relays commands.
+final class ClientSession {
+    private let link: FramedConnection
+    private weak var server: RemoteServer?
+    private let serverNonce = Crypto.randomData()
+    private var timeout: DispatchWorkItem?
+
+    private(set) var isAuthenticated = false
+    private(set) var clientID: String?
+    private(set) var clientName: String?
+
+    init(link: FramedConnection, server: RemoteServer) {
+        self.link = link
+        self.server = server
+    }
+
+    func start() {
+        link.onReady = { [weak self] in self?.sendHello() }
+        link.onFrame = { [weak self] data in self?.handle(data) }
+        link.onClose = { [weak self] _ in
+            guard let self else { return }
+            self.timeout?.cancel()
+            self.server?.sessionClosed(self)
+        }
+
+        // Unauthenticated connections get a few minutes (enough to type the PIN), then they're dropped.
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.isAuthenticated else { return }
+            self.link.close()
+        }
+        timeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 180, execute: work)
+
+        link.start()
+    }
+
+    func send(_ message: ServerMessage) {
+        guard isAuthenticated else { return }
+        link.send(message)
+    }
+
+    func close() {
+        link.close()
+    }
+
+    // MARK: - Private
+
+    private func sendHello() {
+        guard let server else { return }
+        server.refreshAddresses()
+        let hello = Hello(
+            version: RemoteProtocol.version,
+            serverID: server.store.serverID,
+            name: server.macName,
+            nonce: serverNonce,
+            addresses: server.addresses
+        )
+        link.send(hello, encrypted: false)
+    }
+
+    private func handle(_ data: Data) {
+        guard let server else { return }
+
+        if isAuthenticated {
+            guard let message = try? Wire.decode(ClientMessage.self, from: data) else { return }
+            switch message {
+            case .command(let command):
+                server.handle(command, from: self)
+            }
+            return
+        }
+
+        guard let request = try? Wire.decode(AuthRequest.self, from: data), request.nonce.count == 32 else {
+            reject(.badRequest)
+            closeSoon()
+            return
+        }
+
+        switch request.mode {
+        case .auth:
+            guard let token = server.store.token(for: request.clientID),
+                  Crypto.isValidProof(request.proof, key: Crypto.key(fromToken: token), serverNonce: serverNonce, clientNonce: request.nonce)
+            else {
+                reject(.unknownDevice)
+                return
+            }
+            _ = server.store.pair(clientID: request.clientID, name: request.clientName) // keeps the name fresh
+            accept(token: token, request: request, sealedToken: nil)
+
+        case .pair:
+            switch server.verifyPairing(proof: request.proof, serverNonce: serverNonce, clientNonce: request.nonce) {
+            case .ok(let pinKey):
+                let token = server.store.pair(clientID: request.clientID, name: request.clientName)
+                let wrapKey = Crypto.derive(pinKey, serverNonce: serverNonce, clientNonce: request.nonce, purpose: "pair")
+                guard let sealed = try? Crypto.seal(token, key: wrapKey) else {
+                    reject(.badRequest)
+                    return
+                }
+                accept(token: token, request: request, sealedToken: sealed)
+            case .wrong:
+                reject(.wrongPIN)
+            case .tooManyAttempts:
+                reject(.tooManyAttempts)
+                closeSoon()
+            }
+        }
+    }
+
+    private func reject(_ failure: AuthFailure) {
+        link.send(AuthResponse(ok: false, failure: failure, sealedToken: nil), encrypted: false)
+    }
+
+    private func accept(token: Data, request: AuthRequest, sealedToken: Data?) {
+        link.send(AuthResponse(ok: true, failure: nil, sealedToken: sealedToken), encrypted: false)
+        link.sessionKey = Crypto.derive(Crypto.key(fromToken: token), serverNonce: serverNonce, clientNonce: request.nonce, purpose: "session")
+        isAuthenticated = true
+        clientID = request.clientID
+        clientName = request.clientName
+        timeout?.cancel()
+        server?.sessionAuthenticated(self)
+    }
+
+    private func closeSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.link.close()
+        }
+    }
+}

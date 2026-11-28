@@ -1,0 +1,42 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "comment": "Privacy - usage description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote needs this to restart or shut down your Mac when you ask from your iPhone."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote, iPhone'dan istediğinde Mac'ini yeniden başlatmak veya kapatmak için buna ihtiyaç duyar."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Privacy - usage description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote lets your iPhone find this Mac on the local network."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote, iPhone'unun bu Mac'i yerel ağda bulmasını sağlar."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
