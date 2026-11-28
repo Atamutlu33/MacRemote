@@ -5,7 +5,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 APP_NAME="MacRemoteHelper"
-BUILD_DIR="$(pwd)/build"
+# Build outside the project: Desktop/Documents may be synced by iCloud, which adds
+# extended attributes that make codesign fail.
+BUILD_DIR="$HOME/Library/Developer/MacRemote-build"
 BUNDLE_ID="com.atamutlu.MacRemoteHelper"
 
 echo "→ Building $APP_NAME (Release)…"
@@ -13,9 +15,10 @@ xcodebuild \
   -project MacRemote.xcodeproj \
   -scheme "$APP_NAME" \
   -configuration Release \
-  -destination 'platform=macOS' \
+  -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath "$BUILD_DIR" \
   -quiet \
+  CODE_SIGNING_ALLOWED=NO \
   build
 
 APP_PATH="$BUILD_DIR/Build/Products/Release/$APP_NAME.app"
@@ -23,6 +26,10 @@ if [ ! -d "$APP_PATH" ]; then
   echo "✗ Build output not found at $APP_PATH" >&2
   exit 1
 fi
+
+echo "→ Signing…"
+xattr -cr "$APP_PATH"
+codesign --force --deep --sign - "$APP_PATH"
 
 echo "→ Stopping the running copy (if any)…"
 osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
