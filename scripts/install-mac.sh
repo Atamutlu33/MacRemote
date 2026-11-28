@@ -58,7 +58,10 @@ if pgrep -x "$APP_NAME" >/dev/null; then
   echo "  (it can hide behind the notch if the menu bar is full) or by opening MacRemoteHelper again."
   echo "  If asked, allow MacRemoteHelper under System Settings → Privacy & Security → Accessibility."
 else
-  echo "✗ MacRemoteHelper did not stay open. Log: build/install.log"
-  log show --last 1m --predicate 'process == "MacRemoteHelper"' --style compact 2>/dev/null | tail -20 || true
+  echo "✗ MacRemoteHelper did not stay open. Details saved in build/."
+  log show --last 2m --predicate 'process == "MacRemoteHelper"' --style compact > build/crash-log.txt 2>&1 || true
+  REPORT="$(ls -t "$HOME"/Library/Logs/DiagnosticReports/MacRemoteHelper* 2>/dev/null | head -1 || true)"
+  if [ -n "$REPORT" ]; then cp "$REPORT" build/crash-report.ips; fi
+  grep -iE "reason|exception|terminating" build/crash-log.txt | head -10 || true
   exit 1
 fi

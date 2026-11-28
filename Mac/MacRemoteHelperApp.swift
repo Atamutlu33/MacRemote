@@ -30,10 +30,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showWindow() {
         if window == nil {
-            let hosting = NSHostingController(rootView: MenuView(server: server))
-            let window = NSWindow(contentViewController: hosting)
+            // Fixed-size window: letting the SwiftUI content drive the window size through
+            // Auto Layout can throw an "Update Constraints in Window" exception on launch.
+            let content = MenuView(server: server)
+                .frame(maxHeight: .infinity, alignment: .top)
+            let view = NSHostingView(rootView: content)
+            view.sizingOptions = []
+            let size = NSSize(width: 320, height: max(view.fittingSize.height, 560))
+            let window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: size),
+                styleMask: [.titled, .closable, .miniaturizable],
+                backing: .buffered,
+                defer: false
+            )
             window.title = "MacRemote"
-            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.contentView = view
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
