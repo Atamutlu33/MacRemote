@@ -27,6 +27,7 @@ final class TrackpadView: UIView {
     private var mode: Mode = .idle
     private var gestureStart: TimeInterval = 0
     private var maxTouches = 0
+    private var tapFingers = 0
     private var startCentroid = CGPoint.zero
     private var lastCentroid = CGPoint.zero
     private var startSpread: CGFloat = 0
@@ -77,9 +78,16 @@ final class TrackpadView: UIView {
         let now = CACurrentMediaTime()
         momentum = .zero
         onTouch?()
+        // Drop touches that already ended but never reported it, so a stale finger
+        // can't turn the next one-finger tap into a "two-finger" right click.
+        let live = event?.touches(for: self) ?? touches
+        activeTouches.removeAll { touch in
+            touch.phase == .ended || touch.phase == .cancelled || !live.contains(touch)
+        }
         if activeTouches.isEmpty {
             gestureStart = now
             maxTouches = 0
+            tapFingers = 0
             travelled = 0
             totalScroll = .zero
             scrollSamples.removeAll()
@@ -91,6 +99,10 @@ final class TrackpadView: UIView {
             addGlow(for: touch)
         }
         maxTouches = max(maxTouches, activeTouches.count)
+        // Fingers that landed within 0.12 s of the first one count for multi-finger taps.
+        if now - gestureStart < 0.12 {
+            tapFingers = max(tapFingers, activeTouches.count)
+        }
         resetBaseline()
         if activeTouches.count >= 2 && mode != .drag && mode != .done {
             mode = .idle
@@ -142,7 +154,7 @@ final class TrackpadView: UIView {
         if mode == .drag {
             send?(.mouseButton(.left, isDown: false))
         } else if isTap {
-            handleTap(fingers: maxTouches, at: touches.first?.location(in: self) ?? .zero, time: now)
+            handleTap(fingers: min(maxTouches, tapFingers), at: touches.first?.location(in: self) ?? .zero, time: now)
         } else if mode == .scroll && maxTouches == 2 {
             endScroll(at: now)
         }

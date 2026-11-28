@@ -166,20 +166,25 @@ final class InputControl {
     func perform(_ gesture: TrackpadGesture) {
         switch gesture {
         case .missionControl:
-            runMissionControl(argument: nil)
+            // Same system shortcuts as the Spaces swipes (⌃↑ / ⌃↓), which are on by default.
+            press(keyCode: KeyCodes.up, flags: [.maskControl, .maskSecondaryFn])
         case .appExpose:
-            runMissionControl(argument: "2")
+            press(keyCode: KeyCodes.down, flags: [.maskControl, .maskSecondaryFn])
         case .showDesktop:
-            runMissionControl(argument: "1")
+            if !dockNotification("com.apple.showdesktop.awake") {
+                runMissionControl(argument: "1")
+            }
         case .spaceLeft:
             press(keyCode: KeyCodes.left, flags: [.maskControl, .maskSecondaryFn])
         case .spaceRight:
             press(keyCode: KeyCodes.right, flags: [.maskControl, .maskSecondaryFn])
         case .launchpad:
-            for path in ["/System/Applications/Launchpad.app", "/System/Applications/Apps.app"]
-            where FileManager.default.fileExists(atPath: path) {
-                NSWorkspace.shared.open(URL(fileURLWithPath: path))
-                break
+            if !dockNotification("com.apple.launchpad.toggle") {
+                for path in ["/System/Applications/Launchpad.app", "/System/Applications/Apps.app"]
+                where FileManager.default.fileExists(atPath: path) {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: path))
+                    break
+                }
             }
         case .back:
             press(keyCode: KeyCodes.leftBracket, flags: .maskCommand)
@@ -192,6 +197,16 @@ final class InputControl {
         case .lookUp:
             press(keyCode: KeyCodes.code(forCharacter: "d") ?? 2, flags: [.maskControl, .maskCommand])
         }
+    }
+
+    private typealias CoreDockSendNotification = @convention(c) (CFString, Int32) -> Void
+
+    /// Asks the Dock directly (same mechanism the trackpad gestures use).
+    private func dockNotification(_ name: String) -> Bool {
+        guard let handle = dlopen("/System/Library/Frameworks/ApplicationServices.framework/Frameworks/HIServices.framework/HIServices", RTLD_LAZY),
+              let symbol = dlsym(handle, "CoreDockSendNotification") else { return false }
+        unsafeBitCast(symbol, to: CoreDockSendNotification.self)(name as CFString, 0)
+        return true
     }
 
     private func runMissionControl(argument: String?) {
