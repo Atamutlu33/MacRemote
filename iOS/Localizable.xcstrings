@@ -371,6 +371,16 @@
         }
       }
     },
+    "Editing": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenleme"
+          }
+        }
+      }
+    },
     "Every key goes straight to your Mac. Dictation works too.": {
       "localizations": {
         "tr": {
@@ -1601,6 +1611,16 @@
         }
       }
     },
+    "Type": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yaz"
+          }
+        }
+      }
+    },
     "Typing to Mac": {
       "localizations": {
         "tr": {
@@ -1777,6 +1797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wi-Fi"
+          }
+        }
+      }
+    },
+    "Window & app": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pencere ve uygulama"
           }
         }
       }

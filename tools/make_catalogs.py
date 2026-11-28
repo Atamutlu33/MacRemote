@@ -2,6 +2,9 @@ import json, re, glob, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IOS = {
+ "Type": "Yaz",
+ "Editing": "Düzenleme",
+ "Window & app": "Pencere ve uygulama",
  "Add Mac": "Mac Ekle",
  "Add Mac manually": "Mac'i elle ekle",
  "Address": "Adres",
