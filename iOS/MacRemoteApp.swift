@@ -9,7 +9,7 @@ struct MacRemoteApp: App {
             RootView()
                 .environmentObject(connection)
                 .preferredColorScheme(.dark)
-                .tint(HW.orange)
+                .tint(UI.blue)
         }
     }
 }
@@ -28,8 +28,8 @@ enum AppTab: CaseIterable, Hashable {
 
     var symbol: String {
         switch self {
-        case .remote: return "dial.medium"
-        case .trackpad: return "hand.point.up.left"
+        case .remote: return "appletvremote.gen4"
+        case .trackpad: return "rectangle.and.hand.point.up.left"
         case .keyboard: return "keyboard"
         case .mac: return "laptopcomputer"
         }
@@ -42,7 +42,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            HardwareBackground()
+            UI.background.ignoresSafeArea()
             if connection.target == nil {
                 MacListView()
                     .transition(.opacity)
@@ -74,7 +74,7 @@ struct RootView: View {
     }
 }
 
-/// The four screens with a metal mode selector at the bottom.
+/// The four screens with a floating tab bar at the bottom.
 struct MainView: View {
     @EnvironmentObject private var connection: ConnectionManager
     @State private var selection: AppTab = .remote
@@ -91,48 +91,10 @@ struct MainView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            ModeSelector(selection: $selection)
+            FloatingTabBar(selection: $selection)
                 .ignoresSafeArea(.keyboard)
         }
         .overlay(alignment: .top) { BannerView() }
         .animation(.spring(duration: 0.35), value: connection.banner)
-    }
-}
-
-/// Bottom "mode dial": four metal keys with an LED over the active one.
-struct ModeSelector: View {
-    @Binding var selection: AppTab
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
-                Button {
-                    selection = tab
-                } label: {
-                    VStack(spacing: 5) {
-                        LED(isOn: selection == tab, size: 5)
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 17, weight: .semibold))
-                        Engraved(tab.title, size: 7.5, color: selection == tab ? HW.ink : HW.inkDim)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                }
-                .buttonStyle(MetalKeyStyle(shape: .rounded(15), lit: selection == tab))
-            }
-        }
-        .padding(8)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-            ZStack {
-                shape.fill(Color.black.opacity(0.55))
-                shape.strokeBorder(
-                    LinearGradient(colors: [Color.black.opacity(0.8), Color.white.opacity(0.16)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1
-                )
-            }
-            .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 4)
     }
 }

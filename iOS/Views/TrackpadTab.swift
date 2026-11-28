@@ -14,68 +14,80 @@ struct TrackpadTab: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            StatusDisplay(screen: "Trackpad")
+            ScreenHeader(screen: "Trackpad", trailing: AnyView(settingsMenu))
 
-            VStack(spacing: 12) {
-                HStack {
-                    Engraved("Multi-touch")
-                    Spacer()
-                    if let lastGesture {
-                        Text(gestureTitle(lastGesture))
-                            .textCase(.uppercase)
-                            .lcdText(size: 11)
-                            .id(gestureID)
-                            .transition(.opacity)
-                    }
-                    settingsMenu
-                }
-
-                ZStack {
-                    TrackpadSurface(
-                        sensitivity: sensitivity,
-                        naturalScrolling: naturalScrolling,
-                        send: { connection.send($0) },
-                        onGesture: { gesture in
-                            withAnimation(.easeOut(duration: 0.2)) {
-                                lastGesture = gesture
-                                gestureID += 1
-                            }
-                        },
-                        onTouch: {
-                            if !hintSeen { withAnimation { hintSeen = true } }
-                            if showHelp { withAnimation { showHelp = false } }
+            ZStack {
+                TrackpadSurface(
+                    sensitivity: sensitivity,
+                    naturalScrolling: naturalScrolling,
+                    send: { connection.send($0) },
+                    onGesture: { gesture in
+                        withAnimation(.spring(duration: 0.3)) {
+                            lastGesture = gesture
+                            gestureID += 1
                         }
-                    )
+                    },
+                    onTouch: {
+                        if !hintSeen { withAnimation { hintSeen = true } }
+                        if showHelp { withAnimation { showHelp = false } }
+                    }
+                )
 
-                    if !hintSeen || showHelp {
-                        helpOverlay
-                            .allowsHitTesting(false)
-                            .transition(.opacity)
+                if let lastGesture {
+                    VStack {
+                        Label(gestureTitle(lastGesture), systemImage: gestureSymbol(lastGesture))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(UI.cardRaised, in: Capsule())
+                            .padding(.top, 16)
+                        Spacer()
+                    }
+                    .id(gestureID)
+                    .allowsHitTesting(false)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .task(id: gestureID) {
+                        try? await Task.sleep(for: .seconds(1.2))
+                        withAnimation { self.lastGesture = nil }
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { TrackpadGlass() }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .disabled(!isConnected)
-                .opacity(isConnected ? 1 : 0.5)
 
-                HStack(spacing: 12) {
-                    ClickKey(title: "Left Click", button: .left)
-                    ClickKey(title: "Right Click", button: .right)
+                if !hintSeen || showHelp {
+                    helpOverlay
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                } else {
+                    VStack {
+                        Spacer()
+                        VStack(spacing: 8) {
+                            HStack(spacing: 8) {
+                                HintChip(text: "1 finger · pointer")
+                                HintChip(text: "2 fingers · scroll")
+                            }
+                            HintChip(text: "3 fingers · Mission Control")
+                        }
+                        .padding(.bottom, 16)
+                    }
+                    .allowsHitTesting(false)
                 }
-                .frame(height: 62)
-                .disabled(!isConnected)
             }
-            .metalPlate(padding: 14)
-            .task(id: gestureID) {
-                guard lastGesture != nil else { return }
-                try? await Task.sleep(for: .seconds(1.4))
-                withAnimation { lastGesture = nil }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(UI.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .disabled(!isConnected)
+            .opacity(isConnected ? 1 : 0.5)
+
+            HStack(spacing: 10) {
+                ClickButton(title: "Left Click", button: .left)
+                ClickButton(title: "Right Click", button: .right)
             }
+            .frame(height: 58)
+            .disabled(!isConnected)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 18)
         .padding(.top, 8)
-        .padding(.bottom, 100)
+        .padding(.bottom, 92)
         .persistentSystemOverlays(.hidden)
         .defersSystemGestures(on: .all)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -100,24 +112,26 @@ struct TrackpadTab: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(HW.ink)
-                .frame(width: 34, height: 30)
-                .background { KeyCap(shape: .rounded(10)) }
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(UI.card, in: Circle())
         }
+        .accessibilityLabel(Text("Trackpad settings"))
     }
 
     private var helpOverlay: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HelpRow(text: "1 finger: move · tap: click · double tap: double click")
-            HelpRow(text: "Tap, then touch again and move: drag")
-            HelpRow(text: "2 fingers: scroll · tap: right click · pinch: zoom")
-            HelpRow(text: "2 fingers, fast sideways: back / forward")
-            HelpRow(text: "3 fingers: up Mission Control · down App Exposé · sideways Spaces · tap: Look Up")
-            HelpRow(text: "4 fingers: pinch Launchpad · spread Show Desktop")
+        VStack(alignment: .leading, spacing: 14) {
+            HelpRow(symbol: "hand.point.up.left", text: "1 finger: move · tap: click · double tap: double click")
+            HelpRow(symbol: "hand.tap", text: "Tap, then touch again and move: drag")
+            HelpRow(symbol: "arrow.up.and.down", text: "2 fingers: scroll · tap: right click · pinch: zoom")
+            HelpRow(symbol: "arrow.left.arrow.right", text: "2 fingers, fast sideways: back / forward")
+            HelpRow(symbol: "rectangle.3.group", text: "3 fingers: up Mission Control · down App Exposé · sideways Spaces · tap: Look Up")
+            HelpRow(symbol: "square.grid.3x3", text: "4 fingers: pinch Launchpad · spread Show Desktop")
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .padding(22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(UI.card.opacity(0.94))
     }
 
     private func gestureTitle(_ gesture: TrackpadGesture) -> LocalizedStringKey {
@@ -135,73 +149,82 @@ struct TrackpadTab: View {
         case .lookUp: return "Look Up"
         }
     }
+
+    private func gestureSymbol(_ gesture: TrackpadGesture) -> String {
+        switch gesture {
+        case .missionControl: return "rectangle.3.group"
+        case .appExpose: return "rectangle.stack"
+        case .spaceLeft: return "arrow.left.square"
+        case .spaceRight: return "arrow.right.square"
+        case .showDesktop: return "menubar.dock.rectangle"
+        case .launchpad: return "square.grid.3x3"
+        case .back: return "chevron.backward"
+        case .forward: return "chevron.forward"
+        case .zoomIn: return "plus.magnifyingglass"
+        case .zoomOut: return "minus.magnifyingglass"
+        case .lookUp: return "text.magnifyingglass"
+        }
+    }
 }
 
-/// The touch surface: dark satin glass inset into the plate.
-private struct TrackpadGlass: View {
+private struct HintChip: View {
+    let text: LocalizedStringKey
+
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        ZStack {
-            shape.fill(
-                LinearGradient(
-                    colors: [Color(red: 0.11, green: 0.115, blue: 0.125), Color(red: 0.07, green: 0.072, blue: 0.08)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            BrushedTexture(intensity: 0.035, seed: 41).clipShape(shape)
-            RadialGradient(colors: [Color.white.opacity(0.06), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
-                .clipShape(shape)
-            shape.strokeBorder(
-                LinearGradient(colors: [Color.black.opacity(0.85), Color.white.opacity(0.14)], startPoint: .top, endPoint: .bottom),
-                lineWidth: 1.5
-            )
-        }
+        Text(text)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(UI.tertiary)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(UI.cardRaised, in: Capsule())
     }
 }
 
 private struct HelpRow: View {
+    let symbol: String
     let text: LocalizedStringKey
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            LED(isOn: true, size: 5).padding(.top, 5)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 24)
             Text(text)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(HW.ink.opacity(0.75))
+                .font(.system(size: 13))
+                .foregroundStyle(UI.tertiary)
         }
     }
 }
 
-private struct ClickKey: View {
+private struct ClickButton: View {
     @EnvironmentObject private var connection: ConnectionManager
     let title: LocalizedStringKey
     let button: MouseButton
     @State private var isPressed = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            LED(isOn: isPressed, size: 6)
-            Engraved(title, size: 10, color: HW.ink)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { KeyCap(shape: .rounded(16), pressed: isPressed) }
-        .scaleEffect(isPressed ? 0.975 : 1)
-        .offset(y: isPressed ? 1.5 : 0)
-        .animation(.spring(duration: 0.14), value: isPressed)
-        .sensoryFeedback(.impact(flexibility: .rigid, intensity: 0.8), trigger: isPressed)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !isPressed else { return }
-                    isPressed = true
-                    connection.send(.mouseButton(button, isDown: true))
-                }
-                .onEnded { _ in
-                    isPressed = false
-                    connection.send(.mouseButton(button, isDown: false))
-                }
-        )
+        Text(title)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(isPressed ? UI.cardRaised : UI.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .scaleEffect(isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.15), value: isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: isPressed)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !isPressed else { return }
+                        isPressed = true
+                        connection.send(.mouseButton(button, isDown: true))
+                    }
+                    .onEnded { _ in
+                        isPressed = false
+                        connection.send(.mouseButton(button, isDown: false))
+                    }
+            )
     }
 }

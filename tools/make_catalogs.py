@@ -175,6 +175,11 @@ IOS = {
  "Remote link": "Uzak bağlantı",
  "Online": "Çevrimiçi",
  "Link": "Bağlantı",
+ "1 finger · pointer": "1 parmak · imleç",
+ "2 fingers · scroll": "2 parmak · kaydır",
+ "3 fingers · Mission Control": "3 parmak · Mission Control",
+ "Delete": "Sil",
+ "Trackpad settings": "Trackpad ayarları",
 }
 
 MAC = {

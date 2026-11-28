@@ -11,14 +11,16 @@ struct MacTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                StatusDisplay(screen: "Mac")
-                metersDisplay
-                faceIDPlate
-                settingsPlate
+                ScreenHeader(screen: "Mac")
+                    .padding(.bottom, 2)
+                statusCard
+                detailsCard
+                faceIDCard
+                settingsCard
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
             .padding(.top, 8)
-            .padding(.bottom, 120)
+            .padding(.bottom, 110)
         }
         .scrollIndicators(.hidden)
         .alert("Remote address", isPresented: $editingHost) {
@@ -41,126 +43,135 @@ struct MacTab: View {
         }
     }
 
-    // MARK: Meters
+    // MARK: Status
 
-    private var metersDisplay: some View {
+    private var statusCard: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Text("Status")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(UI.secondary)
             if let state {
                 if let battery = state.battery {
-                    MeterLine(
-                        label: "Battery",
+                    StatBar(
+                        title: "Battery",
                         value: "\(battery.percent)%",
-                        detail: batteryDetail(battery),
                         fraction: Double(battery.percent) / 100,
-                        color: { position in position < 0.2 ? HW.red : (battery.isCharging ? HW.green : HW.orange) }
+                        tint: battery.percent <= 20 && !battery.onAC ? UI.red : (battery.isCharging ? UI.green : .white)
                     )
                 }
-                MeterLine(
-                    label: "CPU",
+                StatBar(
+                    title: "CPU",
                     value: "\(Int((state.cpu * 100).rounded()))%",
-                    detail: nil,
                     fraction: state.cpu,
-                    color: { position in position > 0.8 ? HW.red : (position > 0.6 ? HW.orange : HW.green) }
+                    tint: state.cpu > 0.85 ? UI.orange : .white
                 )
-                MeterLine(
-                    label: "Memory",
-                    value: String(format: "%.1f GB", Double(state.memoryUsed) / 1_073_741_824),
-                    detail: String(format: "/ %.0f GB", Double(state.memoryTotal) / 1_073_741_824),
+                StatBar(
+                    title: "Memory",
+                    value: String(format: "%.1f / %.0f GB", Double(state.memoryUsed) / 1_073_741_824, Double(state.memoryTotal) / 1_073_741_824),
                     fraction: state.memoryTotal > 0 ? Double(state.memoryUsed) / Double(state.memoryTotal) : 0,
-                    color: { position in position > 0.85 ? HW.red : HW.orange }
+                    tint: .white
                 )
-                HStack {
-                    readout("Uptime", uptimeText(state.uptime))
-                    Spacer()
-                    readout("Link", connection.isRemote ? String(localized: "Tailscale") : String(localized: "Wi-Fi"))
-                }
             } else {
                 HStack(spacing: 10) {
-                    ProgressView().tint(HW.orange)
+                    ProgressView().tint(.white)
                     Text("Waiting for the Mac…")
-                        .textCase(.uppercase)
-                        .lcdText(size: 12)
+                        .foregroundStyle(UI.secondary)
                 }
-                .frame(maxWidth: .infinity, minHeight: 120)
+                .frame(maxWidth: .infinity, minHeight: 100)
             }
         }
-        .lcdScreen(padding: 18)
+        .foregroundStyle(.white)
+        .card()
     }
 
-    private func readout(_ label: LocalizedStringKey, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .textCase(.uppercase)
-                .lcdText(size: 9, color: HW.orange.opacity(0.55))
-            Text(verbatim: value.uppercased())
-                .lcdText(size: 15, weight: .semibold)
+    private var detailsCard: some View {
+        VStack(spacing: 0) {
+            if let battery = state?.battery {
+                InfoRow(title: "Power", value: batteryDetail(battery))
+                RowDivider()
+            }
+            if let state {
+                InfoRow(title: "Uptime", value: uptimeText(state.uptime))
+                RowDivider()
+            }
+            InfoRow(
+                title: "Connection",
+                value: connection.phase == .connected
+                    ? (connection.isRemote ? String(localized: "Remote via Tailscale") : String(localized: "On this Wi-Fi"))
+                    : String(localized: "Not connected")
+            )
         }
+        .card(padding: 0)
     }
 
     // MARK: Face ID
 
-    private var faceIDPlate: some View {
+    private var faceIDCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Engraved("Unlock with Face ID")
+                Text("Unlock with Face ID")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(UI.secondary)
                 Spacer()
-                LED(isOn: isFaceIDReady, color: HW.green, size: 7)
+                if isFaceIDReady {
+                    Label("Ready", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(UI.green)
+                }
             }
 
             if !FaceUnlock.isAvailable {
                 Text("This iPhone doesn't support Face ID unlock.")
-                    .font(.footnote)
-                    .foregroundStyle(HW.inkDim)
+                    .font(.system(size: 14))
+                    .foregroundStyle(UI.tertiary)
             } else if state?.unlockPasswordSaved != true {
-                StepLine(number: 1, text: "On your Mac, open MacRemoteHelper and save your login password under \"Unlock with Face ID\".", done: false)
-                StepLine(number: 2, text: "Then turn it on here.", done: false)
+                StepRow(number: 1, text: "On your Mac, open MacRemoteHelper and save your login password under \"Unlock with Face ID\".", done: false)
+                StepRow(number: 2, text: "Then turn it on here.", done: false)
             } else if !isFaceIDReady {
-                StepLine(number: 1, text: "Password saved on the Mac.", done: true)
+                StepRow(number: 1, text: "Password saved on the Mac.", done: true)
                 Button {
                     connection.enableFaceUnlock()
                 } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "faceid")
-                        Text("Turn On Face ID Unlock")
-                    }
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 54)
+                    Label("Turn On Face ID Unlock", systemImage: "faceid")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(UI.blue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-                .buttonStyle(MetalKeyStyle(shape: .rounded(16), accent: true))
+                .buttonStyle(PressStyle())
                 .disabled(connection.phase != .connected)
             } else {
                 Text("Lock your Mac, then tap Unlock on the Remote tab. Face ID confirms it's you before the Mac types your password.")
-                    .font(.footnote)
-                    .foregroundStyle(HW.inkDim)
+                    .font(.system(size: 14))
+                    .foregroundStyle(UI.tertiary)
                 HStack(spacing: 10) {
                     Button {
                         connection.unlockMac()
                     } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "lock.open.fill")
-                            Text(connection.isUnlocking ? LocalizedStringKey("Unlocking…") : LocalizedStringKey("Unlock Now"))
-                        }
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        Label(connection.isUnlocking ? LocalizedStringKey("Unlocking…") : LocalizedStringKey("Unlock Now"), systemImage: "lock.open")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(UI.blue, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(MetalKeyStyle(shape: .rounded(14), accent: true))
+                    .buttonStyle(PressStyle())
                     .disabled(connection.isUnlocking || connection.phase != .connected)
 
                     Button {
                         connection.enableFaceUnlock()
                     } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                            Engraved("Re-pair key", size: 9, color: HW.ink)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        Label("Re-pair key", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(MetalKeyStyle(shape: .rounded(14)))
+                    .buttonStyle(PressStyle())
                     .disabled(connection.phase != .connected)
                 }
             }
         }
-        .metalPlate()
+        .card()
     }
 
     private var isFaceIDReady: Bool {
@@ -169,23 +180,24 @@ struct MacTab: View {
 
     // MARK: Settings
 
-    private var settingsPlate: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Engraved("Settings")
-            SettingsKey(symbol: "arrow.left.arrow.right", title: "Switch Mac") {
+    private var settingsCard: some View {
+        VStack(spacing: 0) {
+            SettingsRow(symbol: "arrow.left.arrow.right", title: "Switch Mac") {
                 connection.disconnect()
             }
             if let mac = connection.currentSavedMac {
-                SettingsKey(symbol: "network", title: "Remote address…", detail: mac.remoteHost) {
+                RowDivider()
+                SettingsRow(symbol: "network", title: "Remote address…", detail: mac.remoteHost) {
                     hostDraft = mac.manualHost ?? ""
                     editingHost = true
                 }
-                SettingsKey(symbol: "trash", title: "Forget this Mac", destructive: true) {
+                RowDivider()
+                SettingsRow(symbol: "trash", title: "Forget this Mac", destructive: true) {
                     confirmForget = true
                 }
             }
         }
-        .metalPlate()
+        .card(padding: 0)
     }
 
     // MARK: Formatting
@@ -213,34 +225,66 @@ struct MacTab: View {
 
 // MARK: - Pieces
 
-private struct MeterLine: View {
-    let label: LocalizedStringKey
+private struct StatBar: View {
+    let title: LocalizedStringKey
     let value: String
-    let detail: String?
     let fraction: Double
-    let color: (Double) -> Color
+    let tint: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(label)
-                    .textCase(.uppercase)
-                    .lcdText(size: 10, color: HW.orange.opacity(0.6))
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
                 Spacer()
-                if let detail {
-                    Text(verbatim: detail.uppercased())
-                        .lcdText(size: 10, color: HW.orange.opacity(0.5))
-                }
                 Text(verbatim: value)
-                    .lcdText(size: 16, weight: .semibold)
+                    .font(.system(size: 15, weight: .semibold))
+                    .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            SegmentMeter(value: fraction, segments: 26, color: color)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(UI.cardRaised)
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: max(8, geometry.size.width * min(max(fraction, 0), 1)))
+                }
+            }
+            .frame(height: 8)
+            .animation(.smooth(duration: 0.5), value: fraction)
         }
     }
 }
 
-private struct StepLine: View {
+private struct InfoRow: View {
+    let title: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(.white)
+            Spacer()
+            Text(verbatim: value)
+                .foregroundStyle(UI.secondary)
+                .monospacedDigit()
+        }
+        .font(.system(size: 15))
+        .padding(.horizontal, 16)
+        .frame(minHeight: 50)
+    }
+}
+
+private struct RowDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.08))
+            .frame(height: 0.5)
+            .padding(.leading, 16)
+    }
+}
+
+private struct StepRow: View {
     let number: Int
     let text: LocalizedStringKey
     let done: Bool
@@ -248,22 +292,22 @@ private struct StepLine: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack {
-                KeyCap(shape: .circle)
+                Circle().fill(done ? UI.green : UI.cardRaised)
                 if done {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(HW.green)
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.black)
                 } else {
-                    Text(verbatim: "\(number)").font(.system(size: 11, weight: .bold)).foregroundStyle(HW.ink)
+                    Text(verbatim: "\(number)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                 }
             }
             .frame(width: 24, height: 24)
             Text(text)
-                .font(.footnote)
-                .foregroundStyle(HW.ink.opacity(0.85))
+                .font(.system(size: 14))
+                .foregroundStyle(UI.tertiary)
         }
     }
 }
 
-private struct SettingsKey: View {
+private struct SettingsRow: View {
     let symbol: String
     let title: LocalizedStringKey
     var detail: String?
@@ -274,26 +318,26 @@ private struct SettingsKey: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(width: 22)
-                    .foregroundStyle(destructive ? HW.red : HW.ink)
-                Text(title)
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(destructive ? HW.red : HW.ink)
+                    .frame(width: 24)
+                Text(title)
+                    .font(.system(size: 15))
                 Spacer()
                 if let detail {
                     Text(verbatim: detail)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(HW.inkDim)
+                        .font(.system(size: 14))
+                        .foregroundStyle(UI.secondary)
                         .lineLimit(1)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(HW.inkFaint)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.25))
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 50)
+            .foregroundStyle(destructive ? UI.red : .white)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(14)))
+        .buttonStyle(PressStyle(scale: 0.99))
     }
 }

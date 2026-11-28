@@ -1,12 +1,32 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "1 finger · pointer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 parmak · imleç"
+          }
+        }
+      }
+    },
     "1 finger: move · tap: click · double tap: double click": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "1 parmak: imleç · dokun: tıkla · çift dokun: çift tıkla"
+          }
+        }
+      }
+    },
+    "2 fingers · scroll": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 parmak · kaydır"
           }
         }
       }
@@ -27,6 +47,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "2 parmak: kaydır · dokun: sağ tık · sıkıştır: yakınlaştır"
+          }
+        }
+      }
+    },
+    "3 fingers · Mission Control": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 parmak · Mission Control"
           }
         }
       }
@@ -297,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kes"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
           }
         }
       }
@@ -1457,6 +1497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trackpad"
+          }
+        }
+      }
+    },
+    "Trackpad settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad ayarları"
           }
         }
       }

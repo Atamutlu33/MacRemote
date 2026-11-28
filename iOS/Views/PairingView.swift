@@ -1,114 +1,117 @@
 import SwiftUI
 
+/// Passcode-style pairing screen: six dots and a round keypad.
 struct PairingView: View {
     @EnvironmentObject private var connection: ConnectionManager
     @State private var pin = ""
+    @State private var shake = 0
 
     private var isWorking: Bool { connection.phase != .needsPIN }
 
     var body: some View {
         ZStack {
-            HardwareBackground()
-            VStack(spacing: 18) {
+            UI.background.ignoresSafeArea()
+            VStack(spacing: 0) {
                 HStack {
-                    Button {
-                        connection.cancelPairing()
-                    } label: {
-                        Engraved("Cancel", size: 10, color: HW.ink)
-                            .padding(.horizontal, 14)
-                            .frame(height: 34)
-                    }
-                    .buttonStyle(MetalKeyStyle(shape: .rounded(11)))
                     Spacer()
+                    Button("Cancel") { connection.cancelPairing() }
+                        .font(.system(size: 17))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 18)
+
+                Spacer(minLength: 12)
+
+                VStack(spacing: 10) {
+                    Image(systemName: "laptopcomputer")
+                        .font(.system(size: 30, weight: .medium))
+                        .foregroundStyle(.white)
+                        .padding(.bottom, 6)
+                    Text("Pair with \(connection.macName ?? "Mac")")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                    Text("Click the MacRemote icon in your Mac's menu bar and enter the 6-digit PIN shown there.")
+                        .font(.system(size: 14))
+                        .foregroundStyle(UI.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
                 }
 
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Pair with \(connection.macName ?? "Mac")")
-                        .textCase(.uppercase)
-                        .lcdText(size: 13, weight: .semibold)
-                    Text("Click the MacRemote icon in your Mac's menu bar and enter the 6-digit PIN shown there.")
-                        .lcdText(size: 10, color: HW.orange.opacity(0.6))
-                    HStack(spacing: 8) {
-                        ForEach(0..<6, id: \.self) { index in
-                            digitCell(index)
-                            if index == 2 { Spacer().frame(width: 4) }
-                        }
+                HStack(spacing: 18) {
+                    ForEach(0..<6, id: \.self) { index in
+                        Circle()
+                            .strokeBorder(Color.white, lineWidth: 1.5)
+                            .background(Circle().fill(index < pin.count ? Color.white : Color.clear))
+                            .frame(width: 14, height: 14)
                     }
-                    .frame(maxWidth: .infinity)
-                    statusLine
                 }
-                .lcdScreen(padding: 18)
+                .padding(.top, 28)
+                .modifier(Shake(animatableData: CGFloat(shake)))
+
+                Group {
+                    if let error = connection.pinError {
+                        Text(verbatim: error)
+                            .foregroundStyle(UI.red)
+                    } else if isWorking {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small).tint(.white)
+                            Text(connection.phase == .pairing ? LocalizedStringKey("Pairing…") : LocalizedStringKey("Connecting…"))
+                                .foregroundStyle(UI.secondary)
+                        }
+                    } else {
+                        Text(verbatim: " ")
+                    }
+                }
+                .font(.system(size: 14, weight: .medium))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+                .frame(minHeight: 44)
+                .padding(.top, 10)
+
+                Spacer(minLength: 12)
 
                 keypad
                     .disabled(isWorking)
-                    .opacity(isWorking ? 0.5 : 1)
-
-                Spacer(minLength: 0)
+                    .opacity(isWorking ? 0.4 : 1)
+                    .padding(.bottom, 30)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
         }
         .preferredColorScheme(.dark)
         .onChange(of: connection.pinError) { _, error in
-            if error != nil { pin = "" }
-        }
-    }
-
-    private func digitCell(_ index: Int) -> some View {
-        let digits = Array(pin)
-        let isCurrent = index == digits.count && !isWorking
-        return Text(verbatim: index < digits.count ? String(digits[index]) : "–")
-            .lcdText(size: 30, weight: .bold, color: index < digits.count ? HW.orange : HW.orange.opacity(0.25))
-            .frame(width: 40, height: 54)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(HW.orange.opacity(isCurrent ? 0.9 : 0.15))
-                    .frame(height: 2)
-                    .shadow(color: HW.orange.opacity(isCurrent ? 0.8 : 0), radius: 4)
-            }
-    }
-
-    @ViewBuilder
-    private var statusLine: some View {
-        if let error = connection.pinError {
-            HStack(spacing: 8) {
-                LED(isOn: true, color: HW.red, size: 6)
-                Text(verbatim: error.uppercased())
-                    .lcdText(size: 10, color: HW.red)
-            }
-        } else if isWorking {
-            HStack(spacing: 8) {
-                LED(isOn: true, size: 6)
-                Text(connection.phase == .pairing ? LocalizedStringKey("Pairing…") : LocalizedStringKey("Connecting…"))
-                    .textCase(.uppercase)
-                    .lcdText(size: 10)
+            if error != nil {
+                pin = ""
+                withAnimation(.default) { shake += 1 }
             }
         }
+        .sensoryFeedback(.error, trigger: shake)
     }
 
     private var keypad: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-            ForEach(1...9, id: \.self) { number in
-                digitKey(String(number))
+        VStack(spacing: 16) {
+            ForEach([[1, 2, 3], [4, 5, 6], [7, 8, 9]], id: \.self) { row in
+                HStack(spacing: 26) {
+                    ForEach(row, id: \.self) { number in
+                        digitKey(String(number))
+                    }
+                }
             }
-            Button {
-                pin = ""
-            } label: {
-                Engraved("Clear", size: 9, color: HW.ink)
-                    .frame(maxWidth: .infinity, minHeight: 62)
+            HStack(spacing: 26) {
+                Color.clear.frame(width: 78, height: 78)
+                digitKey("0")
+                Button {
+                    if !pin.isEmpty { pin.removeLast() }
+                } label: {
+                    Image(systemName: "delete.left")
+                        .font(.system(size: 22, weight: .regular))
+                        .foregroundStyle(.white)
+                        .frame(width: 78, height: 78)
+                }
+                .buttonStyle(PressStyle(scale: 0.9))
+                .accessibilityLabel(Text("Delete"))
             }
-            .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
-            digitKey("0")
-            Button {
-                if !pin.isEmpty { pin.removeLast() }
-            } label: {
-                Image(systemName: "delete.left")
-                    .font(.system(size: 18, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 62)
-            }
-            .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
         }
-        .metalPlate(padding: 16)
     }
 
     private func digitKey(_ digit: String) -> some View {
@@ -120,9 +123,20 @@ struct PairingView: View {
             }
         } label: {
             Text(verbatim: digit)
-                .font(.system(size: 26, weight: .medium, design: .rounded))
-                .frame(maxWidth: .infinity, minHeight: 62)
+                .font(.system(size: 34, weight: .regular))
+                .foregroundStyle(.white)
+                .frame(width: 78, height: 78)
+                .background(UI.cardRaised, in: Circle())
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
+        .buttonStyle(PressStyle(scale: 0.9))
+    }
+}
+
+/// Horizontal shake for a wrong PIN.
+private struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 10 * sin(animatableData * .pi * 4), y: 0))
     }
 }

@@ -12,18 +12,20 @@ struct KeyboardTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                StatusDisplay(screen: "Keyboard")
-                displayPanel
+                ScreenHeader(screen: "Keyboard")
+                    .padding(.bottom, 2)
+                typingCard
                 if !isTyping {
-                    modifierPlate
-                    shortcutsPlate
-                    navigationPlate
+                    modifierRow
+                    shortcutsCard
+                    navigationCard
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
             .padding(.top, 8)
-            .padding(.bottom, isTyping ? 16 : 120)
+            .padding(.bottom, isTyping ? 16 : 110)
             .disabled(!isConnected)
+            .opacity(isConnected ? 1 : 0.5)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -47,87 +49,86 @@ struct KeyboardTab: View {
         .onDisappear { isTyping = false }
     }
 
-    // MARK: Display
+    // MARK: Typing card
 
-    private var displayPanel: some View {
+    private var typingCard: some View {
         Button {
             isTyping.toggle()
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("Typing to Mac")
-                        .textCase(.uppercase)
-                        .lcdText(size: 10, color: HW.orange.opacity(0.6))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(UI.secondary)
                     Spacer()
-                    HStack(spacing: 6) {
-                        LED(isOn: isTyping, size: 6)
-                        Text(isTyping ? LocalizedStringKey("Live") : LocalizedStringKey("Tap to type"))
-                            .textCase(.uppercase)
-                            .lcdText(size: 10, color: HW.orange.opacity(isTyping ? 1 : 0.6))
-                    }
+                    Text(isTyping ? LocalizedStringKey("Hide keyboard") : LocalizedStringKey("Tap to type"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(UI.blue)
                 }
-                HStack(alignment: .lastTextBaseline, spacing: 0) {
-                    Text(verbatim: typed.isEmpty ? "_" : String(typed.suffix(80)))
-                        .lcdText(size: 20)
+                HStack(alignment: .lastTextBaseline, spacing: 1) {
+                    Text(verbatim: typed.isEmpty ? " " : String(typed.suffix(80)))
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.white)
                         .lineLimit(3)
                         .truncationMode(.head)
-                        .opacity(typed.isEmpty && !isTyping ? 0.3 : 1)
-                    if isTyping { BlockCursor() }
+                    if isTyping { BlinkingCaret() }
                     Spacer(minLength: 0)
                 }
-                .frame(minHeight: 56, alignment: .topLeading)
-                if !isTyping {
+                .frame(minHeight: 48, alignment: .topLeading)
+                if typed.isEmpty && !isTyping {
                     Text("Every key goes straight to your Mac. Dictation works too.")
-                        .lcdText(size: 10, color: HW.orange.opacity(0.45))
+                        .font(.system(size: 13))
+                        .foregroundStyle(UI.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
         }
-        .buttonStyle(.plain)
-        .lcdScreen(padding: 16)
+        .buttonStyle(PressStyle(scale: 0.99))
     }
 
-    // MARK: Plates (keyboard hidden)
+    // MARK: Cards (keyboard hidden)
 
-    private var modifierPlate: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Engraved("Modifiers")
-            HStack(spacing: 10) {
-                ForEach(KeyModifier.allCases, id: \.self) { modifier in
-                    modifierKey(modifier, height: 54)
-                }
+    private var modifierRow: some View {
+        HStack(spacing: 10) {
+            ForEach(KeyModifier.allCases, id: \.self) { modifier in
+                modifierKey(modifier, height: 54)
             }
         }
-        .metalPlate()
     }
 
-    private var shortcutsPlate: some View {
+    private var shortcutsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Engraved("Shortcuts")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+            Text("Shortcuts")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(UI.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                 ForEach(Shortcut.all) { shortcut in
                     Button {
                         fire(shortcut.stroke)
                     } label: {
-                        VStack(spacing: 5) {
+                        VStack(spacing: 4) {
                             Text(verbatim: shortcut.keys)
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            Engraved(shortcut.title, size: 7.5)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Text(shortcut.title)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(UI.secondary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.6)
+                                .minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity, minHeight: 60)
+                        .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(MetalKeyStyle(shape: .rounded(13)))
+                    .buttonStyle(PressStyle())
                 }
             }
         }
-        .metalPlate()
+        .card()
     }
 
-    private var navigationPlate: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(spacing: 10) {
+    private var navigationCard: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(spacing: 8) {
                 smallKey(label: "esc") { fire(.key(.escape)) }
                 smallKey(symbol: "arrow.right.to.line") { fire(.key(.tab)) }
                 smallKey(symbol: "delete.left") { fire(.key(.delete)) }
@@ -146,12 +147,15 @@ struct KeyboardTab: View {
                 fire(.key(.returnKey))
             } label: {
                 Image(systemName: "return")
-                    .font(.system(size: 22, weight: .bold))
-                    .frame(width: 70, height: 150)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .frame(width: 66, height: 146)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            .buttonStyle(MetalKeyStyle(shape: .rounded(18), accent: true))
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(Text(verbatim: "Return"))
         }
-        .metalPlate()
+        .card()
     }
 
     // MARK: Strip above the keyboard
@@ -159,7 +163,7 @@ struct KeyboardTab: View {
     private var typingStrip: some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal) {
-                HStack(spacing: 7) {
+                HStack(spacing: 6) {
                     ForEach(KeyModifier.allCases, id: \.self) { modifier in
                         modifierKey(modifier, height: 40, width: 44)
                     }
@@ -172,8 +176,7 @@ struct KeyboardTab: View {
                     stripKey(symbol: "arrow.up") { fire(.key(.up)) }
                     stripKey(symbol: "arrow.right") { fire(.key(.right)) }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
 
@@ -182,26 +185,26 @@ struct KeyboardTab: View {
             } label: {
                 Image(systemName: "keyboard.chevron.compact.down")
                     .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.black)
                     .frame(width: 50, height: 40)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(MetalKeyStyle(shape: .rounded(11), accent: true))
+            .buttonStyle(PressStyle())
             .accessibilityLabel(Text("Hide keyboard"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background {
-            Rectangle()
-                .fill(LinearGradient(colors: [HW.metalHigh, HW.metalLow], startPoint: .top, endPoint: .bottom))
-                .overlay(BrushedTexture(intensity: 0.06, seed: 5))
-                .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
+            UI.card
+                .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5) }
                 .ignoresSafeArea(edges: .bottom)
         }
     }
 
     private var stripDivider: some View {
         Rectangle()
-            .fill(Color.black.opacity(0.45))
-            .frame(width: 1, height: 26)
+            .fill(Color.white.opacity(0.12))
+            .frame(width: 1, height: 24)
             .padding(.horizontal, 3)
     }
 
@@ -212,15 +215,14 @@ struct KeyboardTab: View {
         return Button {
             if isOn { modifiers.remove(modifier) } else { modifiers.insert(modifier) }
         } label: {
-            VStack(spacing: 4) {
-                LED(isOn: isOn, size: 5)
-                Image(systemName: symbol(for: modifier))
-                    .font(.system(size: height > 44 ? 17 : 14, weight: .semibold))
-            }
-            .frame(maxWidth: width ?? .infinity, minHeight: height)
-            .frame(width: width)
+            Image(systemName: symbol(for: modifier))
+                .font(.system(size: height > 44 ? 18 : 15, weight: .semibold))
+                .foregroundStyle(isOn ? Color.black : Color.white)
+                .frame(maxWidth: width ?? .infinity, minHeight: height)
+                .frame(width: width)
+                .background(isOn ? Color.white : UI.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(12), lit: isOn))
+        .buttonStyle(PressStyle())
     }
 
     private func symbol(for modifier: KeyModifier) -> String {
@@ -236,16 +238,18 @@ struct KeyboardTab: View {
         Button(action: action) {
             Group {
                 if let label {
-                    Text(verbatim: label.uppercased())
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                    Text(verbatim: label)
+                        .font(.system(size: 14, weight: .semibold))
                 } else if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .semibold))
                 }
             }
-            .frame(width: 62, height: 44)
+            .foregroundStyle(.white)
+            .frame(width: 60, height: 44)
+            .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(12)))
+        .buttonStyle(PressStyle())
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -253,16 +257,18 @@ struct KeyboardTab: View {
         Button(action: action) {
             Group {
                 if let label {
-                    Text(verbatim: label.uppercased())
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                    Text(verbatim: label)
+                        .font(.system(size: 13, weight: .semibold))
                 } else if let symbol {
                     Image(systemName: symbol)
                         .font(.system(size: 14, weight: .semibold))
                 }
             }
+            .foregroundStyle(.white)
             .frame(width: 44, height: 40)
+            .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(11)))
+        .buttonStyle(PressStyle())
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -271,10 +277,12 @@ struct KeyboardTab: View {
             fire(.key(key))
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
-                .frame(width: 50, height: 50)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(13)))
+        .buttonStyle(PressStyle())
         .buttonRepeatBehavior(.enabled)
     }
 
@@ -337,14 +345,13 @@ private struct Shortcut: Identifiable {
     ]
 }
 
-private struct BlockCursor: View {
+private struct BlinkingCaret: View {
     @State private var visible = true
 
     var body: some View {
         Rectangle()
-            .fill(HW.orange)
-            .frame(width: 11, height: 20)
-            .shadow(color: HW.orange.opacity(0.7), radius: 4)
+            .fill(UI.blue)
+            .frame(width: 2, height: 22)
             .opacity(visible ? 1 : 0)
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.5).repeatForever()) { visible = false }

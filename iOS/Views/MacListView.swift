@@ -26,83 +26,94 @@ private struct MacListContent: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 22) {
                 header
 
                 if !connection.savedMacs.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Engraved("My Macs")
-                        ForEach(connection.savedMacs) { mac in
-                            MacKey(
-                                name: mac.name,
-                                detail: detail(for: mac),
-                                isNearby: browser.endpoint(for: mac.id) != nil
-                            ) {
-                                connection.select(mac)
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionLabel(text: "My Macs")
+                        VStack(spacing: 0) {
+                            ForEach(Array(connection.savedMacs.enumerated()), id: \.element.id) { index, mac in
+                                if index > 0 { Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 66) }
+                                MacRow(
+                                    name: mac.name,
+                                    detail: detail(for: mac),
+                                    isNearby: browser.endpoint(for: mac.id) != nil
+                                ) {
+                                    connection.select(mac)
+                                }
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        connection.forget(mac)
+                                    } label: {
+                                        Label("Forget", systemImage: "trash")
+                                    }
+                                }
                             }
-                            .contextMenu {
-                                Button(role: .destructive) {
-                                    connection.forget(mac)
-                                } label: {
-                                    Label("Forget", systemImage: "trash")
+                        }
+                        .background(UI.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionLabel(text: "Nearby")
+                    VStack(spacing: 0) {
+                        if nearbyUnsaved.isEmpty {
+                            HStack(spacing: 12) {
+                                ProgressView().tint(.white)
+                                Text("Looking for Macs on this Wi-Fi…")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(UI.secondary)
+                                Spacer()
+                            }
+                            .padding(16)
+                        } else {
+                            ForEach(Array(nearbyUnsaved.enumerated()), id: \.element.id) { index, found in
+                                if index > 0 { Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 66) }
+                                MacRow(name: found.name, detail: String(localized: "Tap to pair"), isNearby: true) {
+                                    connection.select(found)
                                 }
                             }
                         }
                     }
-                    .metalPlate()
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Engraved("Nearby")
-                    if nearbyUnsaved.isEmpty {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(HW.orange)
-                            Text("Looking for Macs on this Wi-Fi…")
-                                .textCase(.uppercase)
-                                .lcdText(size: 11)
-                        }
-                        .lcdScreen()
-                    } else {
-                        ForEach(nearbyUnsaved) { found in
-                            MacKey(name: found.name, detail: String(localized: "Tap to pair"), isNearby: true) {
-                                connection.select(found)
-                            }
-                        }
-                    }
+                    .background(UI.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     Text("Open MacRemoteHelper on your Mac and keep both devices on the same Wi-Fi. To control your Mac from anywhere, install Tailscale on both devices and pair once at home.")
-                        .font(.footnote)
-                        .foregroundStyle(HW.inkDim)
+                        .font(.system(size: 13))
+                        .foregroundStyle(UI.secondary)
+                        .padding(.horizontal, 4)
                 }
-                .metalPlate()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
             .padding(.vertical, 10)
         }
         .scrollIndicators(.hidden)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: "MACREMOTE")
-                    .lcdText(size: 22, weight: .bold)
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Choose a Mac to control")
-                    .textCase(.uppercase)
-                    .lcdText(size: 10, color: HW.orange.opacity(0.6))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(UI.secondary)
+                Text(verbatim: "MacRemote")
+                    .font(.system(size: 32, weight: .bold))
+                    .tracking(-0.6)
+                    .foregroundStyle(.white)
             }
             Spacer()
             Button {
                 showingAdd = true
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .bold))
-                    .frame(width: 46, height: 46)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(UI.card, in: Circle())
             }
-            .buttonStyle(MetalKeyStyle(shape: .circle))
+            .buttonStyle(PressStyle(scale: 0.92))
             .accessibilityLabel(Text("Add Mac manually"))
         }
-        .lcdScreen(padding: 16)
-        .padding(.top, 6)
+        .padding(.top, 8)
     }
 
     private func detail(for mac: SavedMac) -> String {
@@ -116,7 +127,18 @@ private struct MacListContent: View {
     }
 }
 
-private struct MacKey: View {
+private struct SectionLabel: View {
+    let text: LocalizedStringKey
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(UI.secondary)
+            .padding(.leading, 4)
+    }
+}
+
+private struct MacRow: View {
     let name: String
     let detail: String
     let isNearby: Bool
@@ -126,22 +148,32 @@ private struct MacKey: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: "laptopcomputer")
-                    .font(.system(size: 20, weight: .semibold))
-                    .frame(width: 30)
-                VStack(alignment: .leading, spacing: 4) {
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(UI.cardRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: name)
                         .font(.system(size: 16, weight: .semibold))
-                    Engraved(LocalizedStringKey(detail), size: 8.5)
+                        .foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(isNearby ? UI.green : UI.secondary.opacity(0.6))
+                            .frame(width: 6, height: 6)
+                        Text(verbatim: detail)
+                            .font(.system(size: 13))
+                            .foregroundStyle(UI.secondary)
+                    }
                 }
                 Spacer()
-                LED(isOn: isNearby, color: HW.green, size: 7)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(HW.inkFaint)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.25))
             }
             .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 66)
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(MetalKeyStyle(shape: .rounded(18)))
+        .buttonStyle(PressStyle(scale: 0.99))
     }
 }
