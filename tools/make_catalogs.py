@@ -2,6 +2,14 @@ import json, re, glob, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IOS = {
+ "Live · %lld fps · %@": "Canlı · %lld fps · %@",
+ "Auto": "Otomatik",
+ "Sharp": "Net",
+ "Low data": "Az veri",
+ "Adjusts to the connection": "Bağlantıya göre kendini ayarlar",
+ "Retina sharpness, 60 fps · uses a lot of data": "Retina netliği, 60 fps · çok veri harcar",
+ "For mobile data · softer picture": "Mobil veri için · daha yumuşak görüntü",
+ "Tap to click · drag moves the pointer · tap, then drag to move things · 2 fingers: scroll or pinch to zoom · 3 fingers: Mission Control": "Dokun: tıkla · sürükle: imleç gezer · dokun, sonra sürükle: taşı · 2 parmak: kaydır veya kıstırıp yakınlaştır · 3 parmak: Mission Control",
  "Screen": "Ekran",
  "Live · %lld fps": "Canlı · %lld fps",
  "Zoom %@": "Yakınlaştırma %@",

@@ -2,7 +2,7 @@ import Foundation
 
 /// Constants shared by the iPhone app and the Mac helper.
 enum RemoteProtocol {
-    static let version = 3
+    static let version = 4
     static let serviceType = "_macremote._tcp"
     static let defaultPort: UInt16 = 52525
     static let maxFrameSize = 4_194_304
@@ -77,8 +77,12 @@ enum Command: Codable, Equatable {
     // Screen view: x and y are 0...1 across the streamed display.
     case moveTo(x: Double, y: Double)
     case clickAt(x: Double, y: Double, button: MouseButton, count: Int)
-    case startScreen
+    case startScreen(ScreenQuality)
     case stopScreen
+    /// The iPhone lost the picture (new view, decode error): send a full frame.
+    case requestKeyframe
+    /// The iPhone has shown video frame `seq` (keeps the Mac from sending faster than the link can carry).
+    case frameAck(UInt32)
 
     // Keyboard
     case typeText(String)
@@ -94,7 +98,7 @@ enum Command: Codable, Equatable {
         switch self {
         case .mouseMove, .mouseButton, .click, .scroll, .gesture, .typeText, .keyStroke,
              .requestUnlockChallenge, .unlock, .playPause, .nextTrack, .previousTrack,
-             .moveTo, .clickAt, .startScreen, .stopScreen:
+             .moveTo, .clickAt, .startScreen, .stopScreen, .requestKeyframe, .frameAck:
             return false
         default:
             return true
@@ -219,8 +223,22 @@ struct NowPlaying: Codable, Equatable {
     var artwork: Data?
 }
 
-struct ScreenFrame: Codable {
-    var jpeg: Data
+enum ScreenQuality: String, Codable, CaseIterable {
+    /// Retina sharpness and 60 fps on a good link; lowers the bit rate by itself when the link is slow.
+    case auto
+    /// Always full sharpness, 60 fps.
+    case sharp
+    /// Smaller picture and 30 fps for mobile data.
+    case lowData
+}
+
+/// One H.264 frame (AVCC: 4-byte length-prefixed NAL units).
+struct VideoFrame: Codable {
+    var seq: UInt32
+    var data: Data
+    var keyframe: Bool
+    /// SPS and PPS, sent with every keyframe.
+    var parameterSets: [Data]?
     var width: Int
     var height: Int
 }
@@ -254,8 +272,10 @@ enum ServerMessage: Codable {
     case unlockResult(UnlockResult)
     /// What the Mac saw during a failed unlock (shown on the iPhone).
     case unlockReport(String)
-    case screenFrame(ScreenFrame)
+    case videoFrame(VideoFrame)
     case screenStatus(ScreenStatus)
+    /// Pointer position, 0...1 across the streamed display (outside means another display).
+    case cursor(x: Double, y: Double)
 }
 
 enum UnlockMessage {

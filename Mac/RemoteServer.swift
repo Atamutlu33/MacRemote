@@ -55,9 +55,19 @@ final class RemoteServer: ObservableObject {
 
         screen.onFrame = { [weak self] frame in
             guard let self else { return }
+            var needsKeyframe = false
             for session in self.sessions where session.wantsScreen {
-                session.sendFrame(frame)
+                switch session.sendVideo(frame) {
+                case .congested:
+                    self.screen.reportCongestion()
+                    needsKeyframe = true
+                case .skipped:
+                    needsKeyframe = needsKeyframe || session.needsKeyframe
+                case .sent:
+                    break
+                }
             }
+            if needsKeyframe { self.requestKeyframeThrottled() }
         }
         screen.onStatus = { [weak self] status in
             guard let self else { return }
@@ -76,7 +86,9 @@ final class RemoteServer: ObservableObject {
     func start() {
         guard listener == nil else { return }
         do {
-            let parameters = NWParameters.tcp
+            let tcp = NWProtocolTCP.Options()
+            tcp.noDelay = true  // small messages (pointer, clicks) go out at once
+            let parameters = NWParameters(tls: nil, tcp: tcp)
             parameters.allowLocalEndpointReuse = true
             guard let port = NWEndpoint.Port(rawValue: RemoteProtocol.defaultPort) else { return }
             let listener = try NWListener(using: parameters, on: port)
@@ -196,12 +208,21 @@ final class RemoteServer: ObservableObject {
         case .clickAt(let x, let y, let button, let count):
             guard requireAccessibility(session) else { return }
             input.click(button, count: count, at: screenPoint(x: x, y: y))
-        case .startScreen:
+        case .startScreen(let quality):
             session.wantsScreen = true
+            session.resetVideo()
+            screenQuality = quality
+            lastCursor = CGPoint(x: -1, y: -1)
             updateScreenStream()
+            screen.requestKeyframe()
         case .stopScreen:
             session.wantsScreen = false
             updateScreenStream()
+        case .requestKeyframe:
+            session.resetVideo()
+            requestKeyframeThrottled(force: true)
+        case .frameAck(let seq):
+            session.ackFrame(seq)
 
         case .registerUnlockKey(let key):
             guard let clientID = session.clientID,
@@ -273,11 +294,49 @@ final class RemoteServer: ObservableObject {
                        y: bounds.minY + min(max(y, 0), 1) * bounds.height)
     }
 
+    private var screenQuality: ScreenQuality = .auto
+    private var lastKeyframeRequest = Date.distantPast
+    private var cursorTimer: Timer?
+    private var lastCursor = CGPoint(x: -1, y: -1)
+
     private func updateScreenStream() {
         if sessions.contains(where: { $0.isAuthenticated && $0.wantsScreen }) {
-            screen.start()
+            screen.start(quality: screenQuality)
+            startCursorUpdates()
         } else {
             screen.stop()
+            cursorTimer?.invalidate()
+            cursorTimer = nil
+        }
+    }
+
+    private func requestKeyframeThrottled(force: Bool = false) {
+        guard force || Date().timeIntervalSince(lastKeyframeRequest) > 0.5 else { return }
+        lastKeyframeRequest = Date()
+        screen.requestKeyframe()
+    }
+
+    /// Sends the pointer position ~120 times a second while it moves; the iPhone draws it itself.
+    private func startCursorUpdates() {
+        guard cursorTimer == nil else { return }
+        lastCursor = CGPoint(x: -1, y: -1)
+        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
+            self?.sendCursor()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        cursorTimer = timer
+    }
+
+    private func sendCursor() {
+        guard let location = CGEvent(source: nil)?.location else { return }
+        guard abs(location.x - lastCursor.x) >= 0.5 || abs(location.y - lastCursor.y) >= 0.5 else { return }
+        lastCursor = location
+        let bounds = screen.displayBounds
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let message = ServerMessage.cursor(x: Double((location.x - bounds.minX) / bounds.width),
+                                           y: Double((location.y - bounds.minY) / bounds.height))
+        for session in sessions where session.isAuthenticated && session.wantsScreen {
+            session.send(message)
         }
     }
 

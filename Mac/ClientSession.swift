@@ -14,7 +14,6 @@ final class ClientSession {
     private var unlockNonce: (value: Data, created: Date)?
     /// The iPhone has the Screen tab open.
     var wantsScreen = false
-    private var frameInFlight = false
 
     init(link: FramedConnection, server: RemoteServer) {
         self.link = link
@@ -50,14 +49,43 @@ final class ClientSession {
         link.close()
     }
 
-    /// Sends a screen frame unless the previous one is still on its way (slow networks just get fewer frames).
-    func sendFrame(_ frame: ScreenFrame) {
-        guard isAuthenticated, wantsScreen, !frameInFlight else { return }
-        frameInFlight = true
-        link.send(ServerMessage.screenFrame(frame)) { [weak self] in
-            self?.frameInFlight = false
+    /// How many video frames may be on their way before the Mac waits (keeps the delay short).
+    private static let frameWindow: UInt32 = 6
+    private var lastSentSeq: UInt32 = 0
+    private var lastAckedSeq: UInt32 = 0
+    private var waitingForKeyframe = true
+
+    enum VideoSendResult { case sent, skipped, congested }
+
+    /// Sends a video frame unless the link is behind; then it waits for the next full frame.
+    func sendVideo(_ frame: VideoFrame) -> VideoSendResult {
+        guard isAuthenticated, wantsScreen else { return .skipped }
+        let inFlight = lastSentSeq &- lastAckedSeq
+        if waitingForKeyframe {
+            guard frame.keyframe, inFlight < Self.frameWindow / 2 else { return .skipped }
+            waitingForKeyframe = false
+        } else if inFlight >= Self.frameWindow {
+            waitingForKeyframe = true
+            return .congested
         }
+        lastSentSeq = frame.seq
+        link.send(ServerMessage.videoFrame(frame))
+        return .sent
     }
+
+    func ackFrame(_ seq: UInt32) {
+        // Ignore acks from an older stream.
+        if seq &- lastAckedSeq < 1_000_000 { lastAckedSeq = seq }
+    }
+
+    /// Start over (new stream, or the iPhone asked for a full frame).
+    func resetVideo() {
+        waitingForKeyframe = true
+        lastAckedSeq = lastSentSeq
+    }
+
+    /// True when the iPhone still needs a keyframe.
+    var needsKeyframe: Bool { wantsScreen && waitingForKeyframe }
 
     /// One-time challenge for Face ID unlock, valid for 30 seconds.
     func makeUnlockNonce() -> Data {

@@ -3,8 +3,9 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Shows the Mac's screen. Tap = click there, hold = right click, one-finger drag = move the pointer,
-/// two fingers = zoom and pan. Points are reported as 0...1 across the Mac's display.
+/// Portrait card: shows the Mac's screen. Tap = click there, hold = right click,
+/// one-finger drag = move the pointer, two fingers = zoom and pan the picture.
+/// Points are reported as 0...1 across the Mac's display.
 struct ScreenViewer: UIViewRepresentable {
     let feed: ScreenFeed
     var fitToken: Int
@@ -16,10 +17,7 @@ struct ScreenViewer: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> ScreenViewerView {
-        let view = ScreenViewerView()
-        if let image = feed.latest { view.setImage(image) }
-        context.coordinator.subscription = feed.frames
-            .sink { [weak view] image in view?.setImage(image) }
+        let view = ScreenViewerView(feed: feed)
         context.coordinator.fitToken = fitToken
         return view
     }
@@ -36,7 +34,6 @@ struct ScreenViewer: UIViewRepresentable {
     }
 
     final class Coordinator {
-        var subscription: AnyCancellable?
         var fitToken = 0
     }
 }
@@ -48,15 +45,19 @@ final class ScreenViewerView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
     var onZoom: ((CGFloat) -> Void)?
 
     private let scrollView = UIScrollView()
-    private let imageView = UIImageView()
-    private var imageSize = CGSize(width: 16, height: 10)
+    private let videoView = VideoDisplayView()
+    private let cursorLayer = CursorLayer()
+    private var aspect: CGFloat = 16.0 / 10.0
     private var laidOutBounds = CGRect.zero
+    private var subscriptions: Set<AnyCancellable> = []
 
+    private var cursorPoint: CGPoint?
+    private var localCursorUntil = Date.distantPast
     private var lastTap: (time: Date, point: CGPoint, count: Int)?
     private var lastHoverSent = Date.distantPast
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(feed: ScreenFeed) {
+        super.init(frame: .zero)
         backgroundColor = .clear
         clipsToBounds = true
 
@@ -72,10 +73,28 @@ final class ScreenViewerView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         scrollView.panGestureRecognizer.minimumNumberOfTouches = 2
         addSubview(scrollView)
 
-        imageView.contentMode = .scaleToFill
-        imageView.backgroundColor = UIColor(white: 0.08, alpha: 1)
-        imageView.layer.minificationFilter = .trilinear
-        scrollView.addSubview(imageView)
+        videoView.feed = feed
+        scrollView.addSubview(videoView)
+        layer.addSublayer(cursorLayer)
+
+        aspect = feed.aspect
+        feed.$aspect
+            .removeDuplicates()
+            .sink { [weak self] value in
+                guard let self else { return }
+                self.aspect = value
+                self.laidOutBounds = .zero
+                self.setNeedsLayout()
+            }
+            .store(in: &subscriptions)
+        cursorPoint = feed.lastCursor
+        feed.cursor
+            .sink { [weak self] point in
+                guard let self, Date() > self.localCursorUntil else { return }
+                self.cursorPoint = point
+                self.updateCursor()
+            }
+            .store(in: &subscriptions)
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         tap.numberOfTouchesRequired = 1
@@ -91,15 +110,6 @@ final class ScreenViewerView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func setImage(_ image: UIImage) {
-        imageView.image = image
-        if abs(image.size.width / max(image.size.height, 1) - imageSize.width / max(imageSize.height, 1)) > 0.01 {
-            imageSize = image.size
-            laidOutBounds = .zero
-            setNeedsLayout()
-        }
-    }
-
     func fit() {
         scrollView.setZoomScale(1, animated: true)
     }
@@ -110,34 +120,58 @@ final class ScreenViewerView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         guard bounds != laidOutBounds, bounds.width > 0, bounds.height > 0 else { return }
         laidOutBounds = bounds
         scrollView.zoomScale = 1
-        let fitted = AVMakeRect(aspectRatio: imageSize, insideRect: CGRect(origin: .zero, size: bounds.size))
-        imageView.frame = CGRect(origin: .zero, size: fitted.size)
+        let fitted = AVMakeRect(aspectRatio: CGSize(width: aspect, height: 1), insideRect: CGRect(origin: .zero, size: bounds.size))
+        videoView.transform = .identity
+        videoView.frame = CGRect(origin: .zero, size: fitted.size)
         scrollView.contentSize = fitted.size
-        centerImage()
+        centerContent()
+        updateCursor()
         onZoom?(1)
     }
 
-    private func centerImage() {
+    private func centerContent() {
         let content = scrollView.contentSize
         let x = max(0, (bounds.width - content.width) / 2)
         let y = max(0, (bounds.height - content.height) / 2)
         scrollView.contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
     }
 
+    private func updateCursor() {
+        guard let point = cursorPoint, (0...1).contains(point.x), (0...1).contains(point.y) else {
+            cursorLayer.place(at: nil)
+            return
+        }
+        let size = videoView.bounds.size
+        let inVideo = CGPoint(x: point.x * size.width, y: point.y * size.height)
+        let inSelf = videoView.convert(inVideo, to: self)
+        cursorLayer.place(at: bounds.contains(inSelf) ? inSelf : nil)
+    }
+
+    private func showLocalCursor(_ point: CGPoint) {
+        cursorPoint = point
+        localCursorUntil = Date().addingTimeInterval(0.3)
+        updateCursor()
+    }
+
     // MARK: UIScrollViewDelegate
 
-    func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { videoView }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
-        centerImage()
+        centerContent()
+        updateCursor()
         onZoom?(scrollView.zoomScale)
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        updateCursor()
     }
 
     // MARK: Gestures
 
     private func normalized(_ recognizer: UIGestureRecognizer) -> CGPoint? {
-        let point = recognizer.location(in: imageView)
-        let size = imageView.bounds.size
+        let point = recognizer.location(in: videoView)
+        let size = videoView.bounds.size
         guard size.width > 0, size.height > 0,
               point.x >= 0, point.y >= 0, point.x <= size.width, point.y <= size.height else { return nil }
         return CGPoint(x: point.x / size.width, y: point.y / size.height)
@@ -152,20 +186,23 @@ final class ScreenViewerView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
             count = min(last.count + 1, 3)
         }
         lastTap = (Date(), location, count)
+        showLocalCursor(point)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         onTap?(point, count)
     }
 
     @objc private func handleHold(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began, let point = normalized(recognizer) else { return }
+        showLocalCursor(point)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         onLongPress?(point)
     }
 
     @objc private func handleHover(_ recognizer: UIPanGestureRecognizer) {
         guard let point = normalized(recognizer) else { return }
+        showLocalCursor(point)
         let now = Date()
-        if recognizer.state == .ended || now.timeIntervalSince(lastHoverSent) > 1.0 / 30 {
+        if recognizer.state == .ended || now.timeIntervalSince(lastHoverSent) > 1.0 / 90 {
             lastHoverSent = now
             onHover?(point)
         }

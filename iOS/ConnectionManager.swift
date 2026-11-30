@@ -68,6 +68,10 @@ final class ConnectionManager: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
 
     init() {
+        screenFeed.sendCommand = { [weak self] command in
+            guard let self, self.phase == .connected else { return }
+            self.send(command)
+        }
         browser.$found
             .sink { [weak self] found in
                 DispatchQueue.main.async { self?.browserChanged(found) }
@@ -487,8 +491,10 @@ final class ConnectionManager: ObservableObject {
                 state = newState
                 macName = newState.name
                 LiveActivityController.shared.sync(newState.nowPlaying, macName: newState.name)
-            case .screenFrame(let frame):
+            case .videoFrame(let frame):
                 screenFeed.receive(frame)
+            case .cursor(let x, let y):
+                screenFeed.receiveCursor(x: x, y: y)
             case .screenStatus(let status):
                 screenFeed.status = status
             case .notice(let notice):
@@ -597,7 +603,7 @@ final class ConnectionManager: ObservableObject {
         retryCount = 0
         phase = .connected
         if screenFeed.isWatching {
-            send(.startScreen)
+            send(.startScreen(screenFeed.quality))
         }
     }
 

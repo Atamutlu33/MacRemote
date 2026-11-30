@@ -141,12 +141,32 @@
         }
       }
     },
+    "Adjusts to the connection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıya göre kendini ayarlar"
+          }
+        }
+      }
+    },
     "App Exposé": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "App Exposé"
+          }
+        }
+      }
+    },
+    "Auto": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik"
           }
         }
       }
@@ -501,6 +521,16 @@
         }
       }
     },
+    "For mobile data · softer picture": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobil veri için · daha yumuşak görüntü"
+          }
+        }
+      }
+    },
     "Forget": {
       "localizations": {
         "tr": {
@@ -661,6 +691,16 @@
         }
       }
     },
+    "Live · %lld fps · %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı · %lld fps · %@"
+          }
+        }
+      }
+    },
     "Lock": {
       "localizations": {
         "tr": {
@@ -727,6 +767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac ile bağlantı koptu. Tekrar dene."
+          }
+        }
+      }
+    },
+    "Low data": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az veri"
           }
         }
       }
@@ -1401,6 +1451,16 @@
         }
       }
     },
+    "Retina sharpness, 60 fps · uses a lot of data": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retina netliği, 60 fps · çok veri harcar"
+          }
+        }
+      }
+    },
     "Retry": {
       "localizations": {
         "tr": {
@@ -1487,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar"
+          }
+        }
+      }
+    },
+    "Sharp": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net"
           }
         }
       }
@@ -1637,6 +1707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buraya dokun ve yaz: her tuş doğrudan Mac'ine gider. Dikte de çalışır."
+          }
+        }
+      }
+    },
+    "Tap to click · drag moves the pointer · tap, then drag to move things · 2 fingers: scroll or pinch to zoom · 3 fingers: Mission Control": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokun: tıkla · sürükle: imleç gezer · dokun, sonra sürükle: taşı · 2 parmak: kaydır veya kıstırıp yakınlaştır · 3 parmak: Mission Control"
           }
         }
       }

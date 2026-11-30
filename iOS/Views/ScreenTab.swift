@@ -6,6 +6,8 @@ struct ScreenTab: View {
     @EnvironmentObject private var connection: ConnectionManager
     @ObservedObject var feed: ScreenFeed
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @AppStorage("naturalScrolling") private var naturalScrolling = true
+    @State private var showGestureHint = true
 
     @State private var tapButton: MouseButton = .left
     @State private var zoom: CGFloat = 1
@@ -56,15 +58,29 @@ struct ScreenTab: View {
                     Circle()
                         .fill(feed.hasFrame ? UI.green : UI.secondary)
                         .frame(width: 6, height: 6)
-                    Text("Live · \(feed.fps) fps")
+                    Text("Live · \(feed.fps) fps · \(zoomText)")
                 }
+                .font(.system(size: 12))
+                .foregroundStyle(UI.secondary)
                 Spacer()
-                Text("Zoom \(zoomText)")
+                qualityMenu {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles.tv")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(feed.quality.title)
+                            .font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(UI.secondary)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(UI.card, in: Capsule())
+                }
             }
-            .font(.system(size: 12))
-            .foregroundStyle(UI.secondary)
             .padding(.horizontal, 2)
-            .padding(.top, -6)
+            .padding(.top, -8)
 
             if !isTyping {
                 tapCard
@@ -199,8 +215,21 @@ struct ScreenTab: View {
     private var fullScreen: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            viewer(cornerRadius: 0)
-                .ignoresSafeArea()
+            ScreenTouchSurface(
+                feed: feed,
+                naturalScrolling: naturalScrolling,
+                fitToken: fitToken,
+                send: { connection.send($0) },
+                onTouch: {
+                    if showGestureHint { withAnimation(.easeOut(duration: 0.3)) { showGestureHint = false } }
+                },
+                onZoom: { zoom = $0 }
+            )
+            .ignoresSafeArea()
+            if !feed.hasFrame {
+                placeholder
+                    .allowsHitTesting(feed.status != nil)
+            }
 
             HStack(alignment: .top) {
                 Button {
@@ -216,19 +245,67 @@ struct ScreenTab: View {
                 .accessibilityLabel(Text("Close"))
                 Spacer()
                 VStack(spacing: 8) {
-                    sideButton(text: "Left", isOn: tapButton == .left) { tapButton = .left }
-                    sideButton(text: "Right", isOn: tapButton == .right) { tapButton = .right }
                     sideButton(symbol: "arrow.down.right.and.arrow.up.left") { fitToken += 1 }
-                    sideButton(symbol: "keyboard") { isTyping.toggle() }
+                    sideButton(symbol: "keyboard", isOn: isTyping) { isTyping.toggle() }
+                    qualityMenu {
+                        Text(verbatim: "HD")
+                            .font(.system(size: 12, weight: .heavy))
+                            .foregroundStyle(.black)
+                            .frame(width: 44, height: 44)
+                            .background(Color.white, in: Circle())
+                    }
                 }
                 .padding(6)
                 .background(UI.cardRaised.opacity(0.92), in: Capsule())
                 .frame(maxHeight: .infinity)
             }
             .padding(12)
+
+            if showGestureHint && feed.hasFrame {
+                VStack {
+                    Spacer()
+                    Text("Tap to click · drag moves the pointer · tap, then drag to move things · 2 fingers: scroll or pinch to zoom · 3 fingers: Mission Control")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.black.opacity(0.6), in: Capsule())
+                        .padding(.horizontal, 80)
+                        .padding(.bottom, 10)
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .onAppear { showGestureHint = true }
+    }
+
+    private func qualityMenu<MenuLabel: View>(@ViewBuilder label: () -> MenuLabel) -> some View {
+        Menu {
+            ForEach(ScreenQuality.allCases, id: \.self) { quality in
+                Button {
+                    feed.quality = quality
+                } label: {
+                    if feed.quality == quality {
+                        Label {
+                            Text(quality.title)
+                            Text(quality.detail)
+                        } icon: {
+                            Image(systemName: "checkmark")
+                        }
+                    } else {
+                        Text(quality.title)
+                        Text(quality.detail)
+                    }
+                }
+            }
+        } label: {
+            label()
+        }
+        .menuOrder(.fixed)
     }
 
     private func sideButton(text: LocalizedStringKey? = nil, symbol: String? = nil, isOn: Bool = false, action: @escaping () -> Void) -> some View {
@@ -310,7 +387,7 @@ struct ScreenTab: View {
     private var retryButton: some View {
         Button {
             feed.status = nil
-            connection.send(.startScreen)
+            connection.send(.startScreen(feed.quality))
         } label: {
             Text("Try Again")
                 .font(.system(size: 13, weight: .semibold))
@@ -331,7 +408,7 @@ struct ScreenTab: View {
     private func startWatching() {
         feed.isWatching = true
         OrientationLock.allowRotation()
-        if isConnected { connection.send(.startScreen) }
+        if isConnected { connection.send(.startScreen(feed.quality)) }
     }
 
     private func stopWatching() {
@@ -387,5 +464,23 @@ enum OrientationLock {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         OrientationLock.mask
+    }
+}
+
+extension ScreenQuality {
+    var title: LocalizedStringKey {
+        switch self {
+        case .auto: return "Auto"
+        case .sharp: return "Sharp"
+        case .lowData: return "Low data"
+        }
+    }
+
+    var detail: LocalizedStringKey {
+        switch self {
+        case .auto: return "Adjusts to the connection"
+        case .sharp: return "Retina sharpness, 60 fps · uses a lot of data"
+        case .lowData: return "For mobile data · softer picture"
+        }
     }
 }
