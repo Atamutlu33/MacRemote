@@ -58,7 +58,11 @@ struct ScreenTab: View {
                     Circle()
                         .fill(feed.hasFrame ? UI.green : UI.secondary)
                         .frame(width: 6, height: 6)
-                    Text("Live · \(feed.fps) fps · \(zoomText)")
+                    if feed.isStill {
+                        Text("Live · screen still · \(zoomText)")
+                    } else {
+                        Text("Live · \(feed.fps) fps · \(zoomText)")
+                    }
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(UI.secondary)

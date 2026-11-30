@@ -51,6 +51,7 @@ final class ScreenTouchView: UIView {
 
     private let videoView = VideoDisplayView()
     private let cursorLayer = CursorLayer()
+    private weak var feed: ScreenFeed?
     private var aspect: CGFloat = 16.0 / 10.0
     private var subscriptions: Set<AnyCancellable> = []
 
@@ -100,6 +101,7 @@ final class ScreenTouchView: UIView {
         clipsToBounds = true
 
         videoView.feed = feed
+        self.feed = feed
         addSubview(videoView)
         layer.addSublayer(cursorLayer)
 
@@ -188,7 +190,10 @@ final class ScreenTouchView: UIView {
         }
         let size = videoView.bounds.size
         let inSelf = videoView.convert(CGPoint(x: point.x * size.width, y: point.y * size.height), to: self)
-        cursorLayer.place(at: bounds.contains(inSelf) ? inSelf : nil)
+        // Real size: the Mac pointer is ~18 Mac points tall, scaled like the picture (zoom included).
+        let shownWidth = videoView.frame.width
+        let height = 18 * shownWidth / max(feed?.pointWidth ?? 1440, 1)
+        cursorLayer.place(at: bounds.contains(inSelf) ? inSelf : nil, height: height)
     }
 
     /// Moves the drawn pointer at once and queues the move for the Mac (sent on the next frame).

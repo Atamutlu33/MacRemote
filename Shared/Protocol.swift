@@ -241,6 +241,8 @@ struct VideoFrame: Codable {
     var parameterSets: [Data]?
     var width: Int
     var height: Int
+    /// The Mac display's width in points, so the iPhone can draw the pointer at its real size.
+    var pointWidth: Double?
 }
 
 enum ScreenStatus: String, Codable {

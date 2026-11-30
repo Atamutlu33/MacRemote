@@ -2,6 +2,7 @@ import json, re, glob, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IOS = {
+ "Live · screen still · %@": "Canlı · ekran sabit · %@",
  "Live · %lld fps · %@": "Canlı · %lld fps · %@",
  "Auto": "Otomatik",
  "Sharp": "Net",

@@ -27,6 +27,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private var bitRate = 0
     private var lastRaise = Date()
     private var seq: UInt32 = 0
+    private var isPaused = false
+    private var missedWhilePaused = false
+    private var pointWidth: Double = 0
 
     var hasPermission: Bool { CGPreflightScreenCaptureAccess() }
 
@@ -50,7 +53,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
     private static func settings(for quality: ScreenQuality) -> Settings {
         switch quality {
         case .auto: return Settings(maxWidth: 3840, fps: 60, startBitRate: 14_000_000, minBitRate: 2_000_000, maxBitRate: 30_000_000)
-        case .sharp: return Settings(maxWidth: 3840, fps: 60, startBitRate: 30_000_000, minBitRate: 30_000_000, maxBitRate: 30_000_000)
+        case .sharp: return Settings(maxWidth: 3840, fps: 60, startBitRate: 24_000_000, minBitRate: 24_000_000, maxBitRate: 24_000_000)
         case .lowData: return Settings(maxWidth: 1280, fps: 30, startBitRate: 2_000_000, minBitRate: 800_000, maxBitRate: 2_500_000)
         }
     }
@@ -101,6 +104,19 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    /// While paused, new screen pictures are not encoded (the iPhone is still catching up).
+    /// On resume the latest picture is encoded, so nothing is lost.
+    func setPaused(_ paused: Bool) {
+        sampleQueue.async { [weak self] in
+            guard let self, self.isPaused != paused else { return }
+            self.isPaused = paused
+            if !paused, self.missedWhilePaused, let buffer = self.lastPixelBuffer {
+                self.missedWhilePaused = false
+                self.encode(buffer, time: CMClockGetTime(CMClockGetHostTimeClock()))
+            }
+        }
+    }
+
     /// The link is falling behind (auto quality only): lower the bit rate.
     func reportCongestion() {
         sampleQueue.async { [weak self] in
@@ -143,7 +159,9 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             config.showsCursor = false
             config.queueDepth = 5
 
+            let points = Double(bounds.width)
             sampleQueue.sync {
+                self.pointWidth = points
                 self.setUpEncoder(width: width, height: height, settings: settings)
             }
 
@@ -203,8 +221,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         set(kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse)
         set(kVTCompressionPropertyKey_ProfileLevel, kVTProfileLevel_H264_High_AutoLevel)
         set(kVTCompressionPropertyKey_ExpectedFrameRate, settings.fps as CFNumber)
-        set(kVTCompressionPropertyKey_MaxKeyFrameInterval, (settings.fps * 4) as CFNumber)
-        set(kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, 4 as CFNumber)
+        // The link never loses frames (TCP), so full frames are only needed for new viewers;
+        // they're the biggest frames, so keep them rare.
+        set(kVTCompressionPropertyKey_MaxKeyFrameInterval, (settings.fps * 30) as CFNumber)
+        set(kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, 30 as CFNumber)
         set(kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality, kCFBooleanTrue)
         VTCompressionSessionPrepareToEncodeFrames(session)
         encoder = session
@@ -227,6 +247,8 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         encoder = nil
         lastPixelBuffer = nil
+        isPaused = false
+        missedWhilePaused = false
     }
 
     private func encode(_ buffer: CVPixelBuffer, time: CMTime) {
@@ -243,6 +265,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             forceKeyframe = false
         }
         let size = frameSize
+        let points = pointWidth
         VTCompressionSessionEncodeFrame(
             encoder,
             imageBuffer: buffer,
@@ -252,12 +275,12 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             infoFlagsOut: nil
         ) { [weak self] status, _, sampleBuffer in
             guard status == noErr, let sampleBuffer, let self else { return }
-            self.deliver(sampleBuffer, size: size)
+            self.deliver(sampleBuffer, size: size, pointWidth: points)
         }
     }
 
     /// Runs on VideoToolbox's thread.
-    private func deliver(_ sampleBuffer: CMSampleBuffer, size: CGSize) {
+    private func deliver(_ sampleBuffer: CMSampleBuffer, size: CGSize, pointWidth: Double) {
         guard let block = sampleBuffer.dataBuffer else { return }
         var keyframe = true
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[CFString: Any]],
@@ -289,7 +312,8 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
             guard let self else { return }
             self.seq &+= 1
             let frame = VideoFrame(seq: self.seq, data: data, keyframe: keyframe, parameterSets: parameterSets,
-                                   width: Int(size.width), height: Int(size.height))
+                                   width: Int(size.width), height: Int(size.height),
+                                   pointWidth: pointWidth > 0 ? pointWidth : nil)
             DispatchQueue.main.async {
                 self.onFrame?(frame)
             }
@@ -305,6 +329,10 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
               SCFrameStatus(rawValue: statusRaw) == .complete,
               let pixelBuffer = sampleBuffer.imageBuffer else { return }
         lastPixelBuffer = pixelBuffer
+        if isPaused && !forceKeyframe {
+            missedWhilePaused = true
+            return
+        }
         encode(pixelBuffer, time: sampleBuffer.presentationTimeStamp)
     }
 

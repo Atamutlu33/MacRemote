@@ -701,6 +701,16 @@
         }
       }
     },
+    "Live · screen still · %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı · ekran sabit · %@"
+          }
+        }
+      }
+    },
     "Lock": {
       "localizations": {
         "tr": {

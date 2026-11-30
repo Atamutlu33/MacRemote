@@ -58,17 +58,10 @@ final class RemoteServer: ObservableObject {
             guard let self else { return }
             var needsKeyframe = false
             for session in self.sessions where session.wantsScreen {
-                switch session.sendVideo(frame) {
-                case .congested:
-                    self.screen.reportCongestion()
-                    needsKeyframe = true
-                case .skipped:
-                    needsKeyframe = needsKeyframe || session.needsKeyframe
-                case .sent:
-                    break
-                }
+                if !session.sendVideo(frame) { needsKeyframe = true }
             }
             if needsKeyframe { self.requestKeyframeThrottled() }
+            self.updateFlowControl()
         }
         screen.onStatus = { [weak self] status in
             guard let self else { return }
@@ -154,6 +147,7 @@ final class RemoteServer: ObservableObject {
         sessions.removeAll { $0 === session }
         updateConnected()
         updateScreenStream()
+        updateFlowControl()
     }
 
     func sessionAuthenticated(_ session: ClientSession) {
@@ -215,15 +209,18 @@ final class RemoteServer: ObservableObject {
             screenQuality = quality
             lastCursor = CGPoint(x: -1, y: -1)
             updateScreenStream()
+            updateFlowControl()
             screen.requestKeyframe()
         case .stopScreen:
             session.wantsScreen = false
             updateScreenStream()
         case .requestKeyframe:
             session.resetVideo()
+            updateFlowControl()
             requestKeyframeThrottled(force: true)
         case .frameAck(let seq):
             session.ackFrame(seq)
+            updateFlowControl()
 
         case .registerUnlockKey(let key):
             guard let clientID = session.clientID,
@@ -296,6 +293,7 @@ final class RemoteServer: ObservableObject {
     }
 
     private var screenQuality: ScreenQuality = .auto
+    private var screenPaused = false
     private var lastKeyframeRequest = Date.distantPast
     private var cursorTimer: Timer?
     private var lastCursor = CGPoint(x: -1, y: -1)
@@ -306,8 +304,25 @@ final class RemoteServer: ObservableObject {
             startCursorUpdates()
         } else {
             screen.stop()
+            screenPaused = false
+            screen.setPaused(false)
             cursorTimer?.invalidate()
             cursorTimer = nil
+        }
+    }
+
+    /// Pauses encoding while an iPhone is more than a few frames behind, so the delay never builds up.
+    private func updateFlowControl() {
+        let behind = sessions.map(\.framesInFlight).max() ?? 0
+        if behind >= ClientSession.frameWindow {
+            if !screenPaused {
+                screenPaused = true
+                screen.setPaused(true)
+                screen.reportCongestion()
+            }
+        } else if screenPaused, behind <= ClientSession.frameWindow / 2 {
+            screenPaused = false
+            screen.setPaused(false)
         }
     }
 

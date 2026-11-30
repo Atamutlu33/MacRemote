@@ -12,6 +12,10 @@ final class ScreenFeed: ObservableObject {
     @Published private(set) var aspect: CGFloat = 16.0 / 10.0
     /// Frames shown during the last second.
     @Published private(set) var fps = 0
+    /// Nothing on the Mac's screen changed for a moment (the Mac only sends changes).
+    @Published private(set) var isStill = false
+    /// The Mac display's width in points (for drawing the pointer at its real size).
+    private(set) var pointWidth: CGFloat = 1440
     /// Chosen in the Screen tab's quality menu.
     @Published var quality: ScreenQuality = ScreenQuality(rawValue: UserDefaults.standard.string(forKey: "screenQuality") ?? "") ?? .auto {
         didSet {
@@ -36,6 +40,8 @@ final class ScreenFeed: ObservableObject {
     private var lastKeyframeRequest = Date.distantPast
     private var frameCount = 0
     private var countStart = Date()
+    private var lastFrameTime = Date.distantPast
+    private var stillTimer: Timer?
 
     // MARK: - Views
 
@@ -68,6 +74,7 @@ final class ScreenFeed: ObservableObject {
             }
             needsKeyframe = false
         }
+        if let points = frame.pointWidth, points > 0 { pointWidth = CGFloat(points) }
         guard let format, let sample = Self.makeSample(frame.data, format: format) else { return }
 
         for display in displays.allObjects {
@@ -102,6 +109,20 @@ final class ScreenFeed: ObservableObject {
         }
     }
 
+    private func checkStill() {
+        guard isWatching else {
+            stillTimer?.invalidate()
+            stillTimer = nil
+            return
+        }
+        if Date().timeIntervalSince(lastFrameTime) > 1, !isStill {
+            isStill = true
+            fps = 0
+            frameCount = 0
+            countStart = Date()
+        }
+    }
+
     private func requestKeyframe(force: Bool) {
         guard force || Date().timeIntervalSince(lastKeyframeRequest) > 0.5 else { return }
         lastKeyframeRequest = Date()
@@ -109,6 +130,13 @@ final class ScreenFeed: ObservableObject {
     }
 
     private func noteFrame(width: Int, height: Int) {
+        lastFrameTime = Date()
+        if isStill { isStill = false }
+        if stillTimer == nil {
+            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.checkStill() }
+            RunLoop.main.add(timer, forMode: .common)
+            stillTimer = timer
+        }
         if !hasFrame { hasFrame = true }
         if status != nil { status = nil }
         if height > 0 {
@@ -242,10 +270,14 @@ final class CursorLayer: CAShapeLayer {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// Moves the tip to `point` (in the superlayer's coordinates) without animation.
-    func place(at point: CGPoint?) {
+    /// `height` is the pointer's height on screen; the Mac's pointer is about 18 points tall,
+    /// so callers scale it like the rest of the picture.
+    func place(at point: CGPoint?, height: CGFloat = 20) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let point {
+            let scale = min(max(height, 8), 22) / 20
+            setAffineTransform(CGAffineTransform(scaleX: scale, y: scale))
             position = point
             isHidden = false
         } else {
